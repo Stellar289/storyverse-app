@@ -18,6 +18,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+      - run: npx expo install --check || npx expo install --fix
       - run: npx expo prebuild --platform android --no-install
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
