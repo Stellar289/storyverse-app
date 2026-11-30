@@ -1,0 +1,113 @@
+import React from 'react';
+import { Text, View, useWindowDimensions } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  SharedValue,
+} from 'react-native-reanimated';
+import { useTheme } from '../theme';
+
+export type CarouselItem = {
+  id: string;
+  title: string;
+  meta?: string;
+  tag?: string;
+  rating?: string;
+  progress?: number; // 0 to 1, shows a progress bar when set
+  color: string;
+};
+
+type Props = {
+  items: CarouselItem[];
+  itemWidth?: number;
+  itemHeight?: number;
+  gap?: number;
+  onPress?: (item: CarouselItem) => void;
+};
+
+const AnimatedFlatList = Animated.FlatList<CarouselItem>;
+
+function Card({
+  item, index, scrollX, step, w, h,
+}: {
+  item: CarouselItem; index: number; scrollX: SharedValue<number>;
+  step: number; w: number; h: number;
+}) {
+  const t = useTheme();
+  const input = [(index - 1) * step, index * step, (index + 1) * step];
+
+  // Centered card grows and stays bright; neighbors shrink and fade.
+  const cardStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(scrollX.value, input, [0.84, 1.06, 0.84], Extrapolation.CLAMP) }],
+    opacity: interpolate(scrollX.value, input, [0.45, 1, 0.45], Extrapolation.CLAMP),
+  }));
+
+  // Soft glow in the card's own color, strongest on the active card.
+  const glowStyle = useAnimatedStyle(() => ({
+    shadowOpacity: interpolate(scrollX.value, input, [0, 0.45, 0], Extrapolation.CLAMP),
+  }));
+
+  return (
+    <Animated.View style={[{ width: w, height: h }, cardStyle]}>
+      <Animated.View
+        style={[{
+          flex: 1, borderRadius: 18, backgroundColor: item.color, padding: 12,
+          justifyContent: 'space-between',
+          shadowColor: item.color, shadowRadius: 24, shadowOffset: { width: 0, height: 8 },
+        }, glowStyle]}
+      >
+        {(item.tag || item.rating) && (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ color: '#fff', fontSize: 11 }}>{item.tag}</Text>
+            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>{item.rating}</Text>
+          </View>
+        )}
+        <View style={{ marginTop: 'auto' }}>
+          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>{item.title}</Text>
+          {item.meta ? <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>{item.meta}</Text> : null}
+          {item.progress !== undefined && (
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 8 }}>
+              <View style={{ width: `${item.progress * 100}%`, height: 4, borderRadius: 2, backgroundColor: t.accent }} />
+            </View>
+          )}
+        </View>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+export default function FocusCarousel({
+  items, itemWidth = 176, itemHeight = 256, gap = 14,
+}: Props) {
+  const { width } = useWindowDimensions();
+  const scrollX = useSharedValue(0);
+  const step = itemWidth + gap;
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollX.value = e.contentOffset.x;
+  });
+
+  return (
+    <AnimatedFlatList
+      data={items}
+      horizontal
+      keyExtractor={(i) => i.id}
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={step}
+      decelerationRate="fast"
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      // Padding lets the first and last card reach the center.
+      contentContainerStyle={{
+        paddingHorizontal: (width - itemWidth) / 2,
+        paddingVertical: 30,
+        gap,
+      }}
+      renderItem={({ item, index }) => (
+        <Card item={item} index={index} scrollX={scrollX} step={step} w={itemWidth} h={itemHeight} />
+      )}
+    />
+  );
+}
