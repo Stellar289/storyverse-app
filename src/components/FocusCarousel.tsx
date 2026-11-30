@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -31,10 +31,10 @@ type Props = {
 const AnimatedFlatList = Animated.FlatList<CarouselItem>;
 
 function Card({
-  item, index, scrollX, step, w, h,
+  item, index, scrollX, step, w, h, onPress,
 }: {
   item: CarouselItem; index: number; scrollX: SharedValue<number>;
-  step: number; w: number; h: number;
+  step: number; w: number; h: number; onPress?: (item: CarouselItem) => void;
 }) {
   const t = useTheme();
   const input = [(index - 1) * step, index * step, (index + 1) * step];
@@ -52,6 +52,7 @@ function Card({
 
   return (
     <Animated.View style={[{ width: w, height: h }, cardStyle]}>
+      <Pressable style={{ flex: 1 }} onPress={() => onPress?.(item)}>
       <Animated.View
         style={[{
           flex: 1, borderRadius: 18, backgroundColor: item.color, padding: 12,
@@ -75,12 +76,13 @@ function Card({
           )}
         </View>
       </Animated.View>
+      </Pressable>
     </Animated.View>
   );
 }
 
 export default function FocusCarousel({
-  items, itemWidth = 176, itemHeight = 256, gap = 14,
+  items, itemWidth = 176, itemHeight = 256, gap = 14, onPress,
 }: Props) {
   const { width } = useWindowDimensions();
   const scrollX = useSharedValue(0);
@@ -106,7 +108,7 @@ export default function FocusCarousel({
         gap,
       }}
       renderItem={({ item, index }) => (
-        <Card item={item} index={index} scrollX={scrollX} step={step} w={itemWidth} h={itemHeight} />
+        <Card item={item} index={index} scrollX={scrollX} step={step} w={itemWidth} h={itemHeight} onPress={onPress} />
       )}
     />
   );
