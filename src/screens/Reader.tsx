@@ -12,7 +12,8 @@ import {
 } from '../lib/store';
 import { F, readerThemes } from '../theme';
 
-export type RootParams = { Tabs: undefined; Reader: { id: string } };
+
+import { RootParams } from '../navTypes';
 type Props = NativeStackScreenProps<RootParams, 'Reader'>;
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));

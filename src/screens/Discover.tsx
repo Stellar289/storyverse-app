@@ -1,34 +1,178 @@
-import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
-import { useTheme } from '../theme';
+import BookRow from '../components/BookRow';
+import Cover from '../components/Cover';
+import { ErrorBox, Loading } from '../components/StateView';
+import { SearchIcon } from '../components/Icons';
+import { GBook, Page, colorFor, compact, coverUrl, fetchBooks, fetchUrl, shortTitle } from '../lib/gutenberg';
+import { Book, loadBooks } from '../lib/store';
+import { F, useTheme } from '../theme';
 
-// Sample data. Real data will come from the local database and legal sources.
-const trending: CarouselItem[] = [
-  { id: '1', title: 'The Long Dusk', meta: 'Fantasy · 245 ch', tag: 'Novel', rating: '4.7 ★', color: '#B4452F' },
-  { id: '2', title: 'Paper Cities', meta: 'Sci-Fi · 118 ch', tag: 'Novel', rating: '4.6 ★', color: '#2E5AA8' },
-  { id: '3', title: 'Quiet Hours', meta: 'Drama · 34 ch', tag: 'Novel', rating: '4.8 ★', color: '#6B3A82' },
-  { id: '4', title: 'Glass Harbor', meta: 'Mystery · 90 ch', tag: 'Comic', rating: '4.5 ★', color: '#1F6F6B' },
-];
+const TABS = ['Discover', 'Trending', 'Genres', 'My Library'] as const;
+type Tab = (typeof TABS)[number];
 
-const continueReading: CarouselItem[] = [
-  { id: 'a', title: 'Paper Cities', progress: 0.72, color: '#2E5AA8' },
-  { id: 'b', title: 'Ninth Door', progress: 0.45, color: '#3A7D44' },
-  { id: 'c', title: 'Quiet Hours', progress: 0.68, color: '#6B3A82' },
+export const GENRES: { name: string; topic: string; color: string }[] = [
+  { name: 'Fantasy', topic: 'fantasy', color: '#2E5AA8' },
+  { name: 'Romance', topic: 'romance', color: '#8A2F4B' },
+  { name: 'Sci-Fi', topic: 'science fiction', color: '#1F6F6B' },
+  { name: 'Mystery', topic: 'mystery', color: '#6B3A82' },
+  { name: 'Adventure', topic: 'adventure', color: '#B4452F' },
+  { name: 'Humor', topic: 'humor', color: '#3A7D44' },
+  { name: 'Horror', topic: 'horror', color: '#4A3A6B' },
+  { name: 'Poetry', topic: 'poetry', color: '#A8742E' },
 ];
 
 export default function Discover() {
   const t = useTheme();
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }}>
-      <Text style={{ color: t.text, fontSize: 24, fontWeight: '600', margin: 20, marginTop: 60 }}>
-        Story <Text style={{ color: t.link }}>Verse</Text>
-      </Text>
-      <FocusCarousel items={trending} />
-      <View style={{ paddingHorizontal: 20 }}>
-        <Text style={{ color: t.text, fontSize: 17, fontWeight: '600' }}>Continue Reading</Text>
+  const nav = useNavigation<any>();
+  const insets = useSafeAreaInsets();
+  const [tab, setTab] = useState<Tab>('Discover');
+  const [popular, setPopular] = useState<GBook[]>([]);
+  const [more, setMore] = useState<GBook[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [local, setLocal] = useState<Book[]>([]);
+
+  // Trending tab: endless list
+  const [list, setList] = useState<GBook[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const p1 = await fetchBooks({});
+      setPopular(p1.results.slice(0, 10));
+      setList(p1.results); setNext(p1.next);
+      const p2 = p1.next ? await fetchUrl(p1.next) : ({ results: [] } as unknown as Page);
+      setMore(p2.results.slice(0, 10));
+    } catch (e: any) {
+      setError(e.message ?? 'Something went wrong.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { loadBooks().then(setLocal); }, []));
+
+  const loadMore = async () => {
+    if (!next || busy) return;
+    setBusy(true);
+    try {
+      const p = await fetchUrl(next);
+      setList((l) => [...l, ...p.results]); setNext(p.next);
+    } catch { /* keep what we have */ } finally { setBusy(false); }
+  };
+
+  const open = (book: GBook) => nav.navigate('Details', { book });
+  const byId = (id: string) => [...popular, ...more, ...list].find((b) => String(b.id) === id);
+
+  const featured: CarouselItem[] = popular.map((b) => ({
+    id: String(b.id), title: shortTitle(b.title), tag: 'Novel',
+    rating: `${compact(b.download_count)} reads`, color: colorFor(b.id), image: coverUrl(b),
+  }));
+
+  const recent = local.filter((b) => b.lastReadAt).sort((a, b) => b.lastReadAt! - a.lastReadAt!);
+  const continueItems: CarouselItem[] = recent.map((b) => ({
+    id: b.id, title: b.title, color: b.color, image: b.coverUrl,
+    progress: b.chapterCount ? (b.chapter + b.scroll) / b.chapterCount : 0,
+  }));
+
+  const header = (
+    <View style={{ paddingTop: insets.top + 12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
+        <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi }}>Story <Text style={{ color: t.link }}>Verse</Text></Text>
+        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+          <Pressable onPress={() => nav.navigate('Search')} hitSlop={10}><SearchIcon color={t.text} /></Pressable>
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: t.card2, borderWidth: 2, borderColor: t.link }} />
+        </View>
       </View>
-      <FocusCarousel items={continueReading} itemWidth={124} itemHeight={176} />
-    </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20, paddingHorizontal: 20, paddingTop: 18 }}>
+        {TABS.map((k) => {
+          const on = k === tab;
+          return (
+            <Pressable key={k} onPress={() => (k === 'My Library' ? nav.navigate('Library') : setTab(k))}>
+              <Text style={{ fontSize: 14, fontFamily: on ? F.med : F.reg, color: on ? t.text : t.muted, paddingBottom: 8, borderBottomWidth: 2, borderBottomColor: on ? t.accent : 'transparent' }}>{k}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+
+  if (tab === 'Trending') {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        {header}
+        {error ? <ErrorBox message={error} onRetry={load} /> : (
+          <FlatList
+            data={list}
+            keyExtractor={(b) => String(b.id)}
+            renderItem={({ item }) => <BookRow book={item} onPress={() => open(item)} />}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.6}
+            ListHeaderComponent={<View style={{ height: 10 }} />}
+            ListFooterComponent={busy || loading ? <Loading /> : <View style={{ height: 24 }} />}
+          />
+        )}
+      </View>
+    );
+  }
+
+  if (tab === 'Genres') {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        {header}
+        <ScrollView contentContainerStyle={{ paddingTop: 20, paddingBottom: 24 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginBottom: 12 }}>Browse genres</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 }}>
+            {GENRES.map((g) => (
+              <Pressable key={g.name} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })}
+                style={{ width: '47.5%', height: 72, borderRadius: 16, padding: 14, justifyContent: 'flex-end', backgroundColor: g.color }}>
+                <Text style={{ color: '#fff', fontSize: 15, fontFamily: F.semi }}>{g.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {header}
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        {loading && <Loading />}
+        {error ? <ErrorBox message={error} onRetry={load} /> : null}
+        {featured.length > 0 && (
+          <FocusCarousel items={featured} onPress={(i) => { const b = byId(i.id); if (b) open(b); }} />
+        )}
+        {continueItems.length > 0 && (
+          <>
+            <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20 }}>Continue Reading</Text>
+            <FocusCarousel items={continueItems} itemWidth={124} itemHeight={176}
+              onPress={(i) => nav.navigate('Reader', { id: i.id })} />
+          </>
+        )}
+        {more.length > 0 && (
+          <>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginHorizontal: 20, marginTop: 4 }}>
+              <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>Trending Now</Text>
+              <Pressable onPress={() => setTab('Trending')}><Text style={{ color: t.link, fontSize: 13, fontFamily: F.reg }}>See all</Text></Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingTop: 12 }}>
+              {more.map((b) => (
+                <Pressable key={b.id} onPress={() => open(b)}>
+                  <Cover title={shortTitle(b.title)} color={colorFor(b.id)} url={coverUrl(b)} w={108} h={160} radius={12} font={13} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        )}
+      </ScrollView>
+    </View>
   );
 }

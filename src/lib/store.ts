@@ -17,6 +17,8 @@ export type Book = {
   chapter: number; // current chapter index
   scroll: number; // 0 to 1 inside the current chapter
   finished?: boolean;
+  sourceId?: string; // for example pg84 for Project Gutenberg book 84
+  coverUrl?: string;
   bookmarks: Bookmark[];
 };
 

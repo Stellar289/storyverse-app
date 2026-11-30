@@ -1,0 +1,141 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BookRow from '../components/BookRow';
+import { ErrorBox, Loading } from '../components/StateView';
+import { BackIcon, SearchIcon } from '../components/Icons';
+import { GBook, fetchBooks, fetchUrl } from '../lib/gutenberg';
+import { RootParams } from '../navTypes';
+import { GENRES } from './Discover';
+import { F, useTheme } from '../theme';
+
+type Props = NativeStackScreenProps<RootParams, 'Search'>;
+const RECENT_KEY = 'sv.recentSearches';
+
+export default function Search({ route, navigation }: Props) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const topic = route.params?.topic;
+  const title = route.params?.title;
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  const [recent, setRecent] = useState<string[]>([]);
+  const [items, setItems] = useState<GBook[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [searched, setSearched] = useState(false);
+  const token = useRef(0);
+
+  useEffect(() => {
+    AsyncStorage.getItem(RECENT_KEY).then((r) => r && setRecent(JSON.parse(r))).catch(() => {});
+  }, []);
+
+  const run = useCallback(async (q: string) => {
+    const my = ++token.current;
+    setLoading(true); setError(''); setSearched(true);
+    try {
+      const p = await fetchBooks({ search: q || undefined, topic });
+      if (my !== token.current) return;
+      setItems(p.results); setNext(p.next);
+    } catch (e: any) {
+      if (my === token.current) setError(e.message ?? 'Something went wrong.');
+    } finally {
+      if (my === token.current) setLoading(false);
+    }
+  }, [topic]);
+
+  useEffect(() => { if (topic) run(''); }, [topic, run]);
+
+  const submit = (q: string) => {
+    const s = q.trim();
+    if (!s) return;
+    setText(s); setQuery(s);
+    const nextRecent = [s, ...recent.filter((r) => r !== s)].slice(0, 6);
+    setRecent(nextRecent);
+    AsyncStorage.setItem(RECENT_KEY, JSON.stringify(nextRecent)).catch(() => {});
+    run(s);
+  };
+
+  const loadMore = async () => {
+    if (!next || loading) return;
+    try {
+      const p = await fetchUrl(next);
+      setItems((l) => [...l, ...p.results]); setNext(p.next);
+    } catch { /* ignore */ }
+  };
+
+  const showResults = searched;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20 }}>
+        {topic ? (
+          <>
+            <Pressable onPress={() => navigation.goBack()} hitSlop={12}><BackIcon color={t.text} /></Pressable>
+            <Text style={{ color: t.text, fontSize: 20, fontFamily: F.semi }}>{title ?? 'Browse'}</Text>
+          </>
+        ) : (
+          <>
+            <View style={{ flex: 1, height: 48, borderRadius: 16, backgroundColor: t.card, borderWidth: 1.5, borderColor: t.link, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+              <SearchIcon color={t.muted} size={20} />
+              <TextInput
+                value={text} onChangeText={setText} autoFocus returnKeyType="search"
+                onSubmitEditing={() => submit(text)}
+                placeholder="Search books and authors" placeholderTextColor={t.muted}
+                style={{ flex: 1, color: t.text, fontSize: 14, fontFamily: F.reg, padding: 0 }}
+              />
+            </View>
+            <Pressable onPress={() => navigation.goBack()}><Text style={{ color: t.link, fontSize: 14, fontFamily: F.reg }}>Cancel</Text></Pressable>
+          </>
+        )}
+      </View>
+
+      {!showResults ? (
+        <View style={{ paddingTop: 8 }}>
+          {recent.length > 0 && (
+            <>
+              <Text style={heading(t.text)}>Recent</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20 }}>
+                {recent.map((r) => (
+                  <Pressable key={r} onPress={() => submit(r)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: t.card2 }}>
+                    <Text style={{ color: t.text, fontSize: 13, fontFamily: F.reg }}>{r}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+          <Text style={heading(t.text)}>Browse genres</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 }}>
+            {GENRES.slice(0, 6).map((g) => (
+              <Pressable key={g.name} onPress={() => navigation.push('Search', { topic: g.topic, title: g.name })}
+                style={{ width: '47.5%', height: 72, borderRadius: 16, padding: 14, justifyContent: 'flex-end', backgroundColor: g.color }}>
+                <Text style={{ color: '#fff', fontSize: 15, fontFamily: F.semi }}>{g.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : error ? (
+        <ErrorBox message={error} onRetry={() => run(query)} />
+      ) : (
+        <FlatList
+          style={{ marginTop: 12 }}
+          data={items}
+          keyExtractor={(b) => String(b.id)}
+          renderItem={({ item }) => <BookRow book={item} onPress={() => navigation.navigate('Details', { book: item })} />}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.6}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={loading ? <Loading /> : (
+            <Text style={{ color: t.muted, textAlign: 'center', marginTop: 40, fontFamily: F.reg }}>No books found.</Text>
+          )}
+          ListFooterComponent={loading && items.length > 0 ? <Loading /> : <View style={{ height: 24 }} />}
+        />
+      )}
+    </View>
+  );
+}
+
+const heading = (color: string) => ({ color, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 24, marginBottom: 12 } as const);

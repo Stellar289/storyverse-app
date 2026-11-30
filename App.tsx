@@ -8,7 +8,10 @@ import { useFonts, Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold } from '
 import { Literata_400Regular, Literata_500Medium } from '@expo-google-fonts/literata';
 import Discover from './src/screens/Discover';
 import Library from './src/screens/Library';
-import Reader, { RootParams } from './src/screens/Reader';
+import Reader from './src/screens/Reader';
+import Details from './src/screens/Details';
+import Search from './src/screens/Search';
+import { RootParams } from './src/navTypes';
 import { CreateIcon, ExploreIcon, HomeIcon, LibraryIcon, ProfileIcon } from './src/components/Icons';
 import { F, useTheme } from './src/theme';
 
@@ -66,6 +69,8 @@ export default function App() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Tabs" component={Tabs} />
         <Stack.Screen name="Reader" component={Reader} />
+        <Stack.Screen name="Details" component={Details} />
+        <Stack.Screen name="Search" component={Search} />
       </Stack.Navigator>
     </NavigationContainer>
   );

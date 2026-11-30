@@ -31,3 +31,25 @@ export const BookmarkIcon = ({ color, size = 22, filled }: P & { filled?: boolea
     <Path d="M6 3h12v18l-6-5-6 5z" />
   </Svg>
 );
+
+export const SearchIcon = ({ color, size = 22 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+    strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Circle cx={11} cy={11} r={7} />
+    <Path d="M20 20l-4-4" />
+  </Svg>
+);
+
+export const DownloadIcon = ({ color, size = 22 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+    strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+  </Svg>
+);
+
+export const CheckIcon = ({ color, size = 22 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+    strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M5 12l5 5 9-10" />
+  </Svg>
+);

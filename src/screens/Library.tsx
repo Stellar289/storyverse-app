@@ -6,6 +6,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
+import Cover from '../components/Cover';
 import { Book, addBook, deleteBook, getReadingMinutes, loadBooks } from '../lib/store';
 import { makeBook, parseFile } from '../lib/importer';
 import { F, useTheme } from '../theme';
@@ -62,6 +63,7 @@ export default function Library() {
     meta: `Ch. ${b.chapter + 1} · ${Math.max(1, Math.round((b.words * (1 - progressOf(b))) / WPM))} min left`,
     progress: progressOf(b),
     color: b.color,
+    image: b.coverUrl,
   }));
 
   let shown = books;
@@ -144,9 +146,7 @@ export default function Library() {
         {shown.map((b) => (
           <Pressable key={b.id} onPress={() => open(b.id)} onLongPress={() => confirmDelete(b)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, height: 68 }}>
-            <View style={{ width: 46, height: 60, borderRadius: 8, backgroundColor: b.color, padding: 5, justifyContent: 'flex-end' }}>
-              <Text numberOfLines={3} style={{ color: '#fff', fontSize: 8, fontFamily: F.semi }}>{b.title}</Text>
-            </View>
+            <Cover title={b.title} color={b.color} url={b.coverUrl} w={46} h={60} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{b.title}</Text>
               <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>

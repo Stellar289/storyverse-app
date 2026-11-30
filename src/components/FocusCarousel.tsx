@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -18,6 +18,7 @@ export type CarouselItem = {
   rating?: string;
   progress?: number; // 0 to 1, shows a progress bar when set
   color: string;
+  image?: string; // cover picture; hides the title text because covers carry their own
 };
 
 type Props = {
@@ -57,9 +58,12 @@ function Card({
         style={[{
           flex: 1, borderRadius: 18, backgroundColor: item.color, padding: 12,
           justifyContent: 'space-between',
-          shadowColor: item.color, shadowRadius: 24, shadowOffset: { width: 0, height: 8 },
+          overflow: 'hidden', shadowColor: item.color, shadowRadius: 24, shadowOffset: { width: 0, height: 8 },
         }, glowStyle]}
       >
+        {item.image ? (
+          <Image source={{ uri: item.image }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+        ) : null}
         {(item.tag || item.rating) && (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ color: '#fff', fontSize: 11 }}>{item.tag}</Text>
@@ -67,8 +71,8 @@ function Card({
           </View>
         )}
         <View style={{ marginTop: 'auto' }}>
-          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>{item.title}</Text>
-          {item.meta ? <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>{item.meta}</Text> : null}
+          {!item.image && <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>{item.title}</Text>}
+          {!item.image && item.meta ? <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>{item.meta}</Text> : null}
           {item.progress !== undefined && (
             <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 8 }}>
               <View style={{ width: `${item.progress * 100}%`, height: 4, borderRadius: 2, backgroundColor: t.accent }} />
