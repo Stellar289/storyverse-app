@@ -11,6 +11,12 @@ import Library from './src/screens/Library';
 import Reader from './src/screens/Reader';
 import Details from './src/screens/Details';
 import Search from './src/screens/Search';
+import Studio from './src/screens/Studio';
+import ProjectScreen from './src/screens/Project';
+import Editor from './src/screens/Editor';
+import Characters from './src/screens/Characters';
+import World from './src/screens/World';
+import ProjNotes from './src/screens/ProjNotes';
 import { RootParams } from './src/navTypes';
 import { CreateIcon, ExploreIcon, HomeIcon, LibraryIcon, ProfileIcon } from './src/components/Icons';
 import { F, useTheme } from './src/theme';
@@ -47,9 +53,7 @@ function Tabs() {
       </Tab.Screen>
       <Tab.Screen name="Explore" component={Discover} options={{ tabBarIcon: ({ color }) => <ExploreIcon color={color} /> }} />
       <Tab.Screen name="Library" component={Library} options={{ tabBarIcon: ({ color }) => <LibraryIcon color={color} /> }} />
-      <Tab.Screen name="Create" options={{ tabBarIcon: ({ color }) => <CreateIcon color={color} /> }}>
-        {() => <Soon name="Studio" />}
-      </Tab.Screen>
+      <Tab.Screen name="Create" component={Studio} options={{ tabBarIcon: ({ color }) => <CreateIcon color={color} /> }} />
       <Tab.Screen name="Profile" options={{ tabBarIcon: ({ color }) => <ProfileIcon color={color} /> }}>
         {() => <Soon name="Profile" />}
       </Tab.Screen>
@@ -71,6 +75,11 @@ export default function App() {
         <Stack.Screen name="Reader" component={Reader} />
         <Stack.Screen name="Details" component={Details} />
         <Stack.Screen name="Search" component={Search} />
+        <Stack.Screen name="Project" component={ProjectScreen} />
+        <Stack.Screen name="Editor" component={Editor} />
+        <Stack.Screen name="Characters" component={Characters} />
+        <Stack.Screen name="World" component={World} />
+        <Stack.Screen name="ProjNotes" component={ProjNotes} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -1,0 +1,162 @@
+import React, { useCallback, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Cover from '../components/Cover';
+import FormModal from '../components/FormModal';
+import { BackIcon } from '../components/Icons';
+import { ChapterStatus, Project, Status, deleteProject, loadProject, saveProject, totalWords, uid, wordCount } from '../lib/studio';
+import { RootParams } from '../navTypes';
+import { F, useTheme } from '../theme';
+import { GENRE_OPTIONS } from './Studio';
+
+type Props = NativeStackScreenProps<RootParams, 'Project'>;
+
+export default function ProjectScreen({ route, navigation }: Props) {
+  const { pid } = route.params;
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const [p, setP] = useState<Project | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [newCh, setNewCh] = useState(false);
+  const [editCh, setEditCh] = useState<string | null>(null);
+
+  const load = useCallback(async () => { setP(await loadProject(pid)); }, [pid]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  if (!p) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+
+  const words = totalWords(p);
+  const pct = Math.min(1, words / Math.max(1, p.goal));
+  const commit = async (next: Project) => { setP({ ...next }); await saveProject(next); };
+
+  const statusColor = (s: ChapterStatus) => (s === 'Done' ? t.link : s === 'Writing' ? t.accent : t.muted);
+  const ed = editCh ? p.chapters.find((c) => c.id === editCh) : undefined;
+
+  const continueWriting = () => {
+    const c = p.chapters.find((x) => x.status === 'Writing') ?? p.chapters[p.chapters.length - 1];
+    if (c) navigation.navigate('Editor', { pid, cid: c.id });
+    else setNewCh(true);
+  };
+
+  const tile = (n: number, label: string, go: () => void) => (
+    <Pressable key={label} onPress={go} style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 16, backgroundColor: t.card }}>
+      <Text style={{ color: t.text, fontSize: 20, fontFamily: F.semi }}>{n}</Text>
+      <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg }}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 120 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={12}><BackIcon color={t.text} /></Pressable>
+          <Pressable onPress={() => setSettings(true)}><Text style={{ color: t.link, fontSize: 13, fontFamily: F.reg }}>Project settings</Text></Pressable>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 20 }}>
+          <Cover title={p.title} color={p.color} w={96} h={136} radius={14} font={14} />
+          <View style={{ flex: 1 }}>
+            <View style={{ alignSelf: 'flex-start', paddingVertical: 3, paddingHorizontal: 9, borderRadius: 10, backgroundColor: t.card2 }}>
+              <Text style={{ color: t.link, fontSize: 11, fontFamily: F.reg }}>{p.status}</Text>
+            </View>
+            <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi, marginTop: 10 }}>{p.title}</Text>
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 4 }}>{p.genre} · Started {new Date(p.createdAt).toLocaleDateString(undefined, { month: 'long' })}</Text>
+          </View>
+        </View>
+
+        <View style={{ margin: 20, marginBottom: 0, padding: 16, borderRadius: 18, backgroundColor: t.card }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ color: t.text, fontSize: 14, fontFamily: F.reg }}>{words.toLocaleString()} words</Text>
+            <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg }}>Goal {p.goal.toLocaleString()}</Text>
+          </View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: t.border, marginTop: 10 }}>
+            <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.accent }} />
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 12 }}>
+          {tile(p.characters.length, 'Characters', () => navigation.navigate('Characters', { pid }))}
+          {tile(p.places.length, 'Places', () => navigation.navigate('World', { pid }))}
+          {tile(p.notes.length, 'Notes', () => navigation.navigate('ProjNotes', { pid }))}
+        </View>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginHorizontal: 20, marginTop: 20, marginBottom: 4 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>Chapters</Text>
+          <Pressable onPress={() => setNewCh(true)}><Text style={{ color: t.link, fontSize: 13, fontFamily: F.med }}>+ New chapter</Text></Pressable>
+        </View>
+        {p.chapters.map((c, i) => {
+          const w = wordCount(c.text);
+          return (
+            <Pressable key={c.id} onPress={() => navigation.navigate('Editor', { pid, cid: c.id })} onLongPress={() => setEditCh(c.id)}
+              style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 20, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.border, backgroundColor: c.status === 'Writing' ? t.card : 'transparent' }}>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: c.status === 'Writing' ? F.semi : F.reg }}>{i + 1}. {c.title}</Text>
+                <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{w ? `${w.toLocaleString()} words` : 'Not started'}</Text>
+              </View>
+              <Text style={{ color: statusColor(c.status), fontSize: 12, fontFamily: F.reg }}>{c.status}</Text>
+            </Pressable>
+          );
+        })}
+        <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg, textAlign: 'center', marginTop: 10 }}>Press and hold a chapter to rename, change status or delete it.</Text>
+      </ScrollView>
+
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 20 }}>
+        <Pressable onPress={continueWriting} style={{ height: 54, borderRadius: 16, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: t.accentText, fontSize: 16, fontFamily: F.semi }}>Continue writing</Text>
+        </Pressable>
+      </View>
+
+      <FormModal
+        visible={settings} title="Project settings"
+        fields={[
+          { key: 'title', label: 'Title' },
+          { key: 'genre', label: 'Genre', options: GENRE_OPTIONS },
+          { key: 'status', label: 'Stage', options: ['Idea', 'Outline', 'Draft'] },
+          { key: 'goal', label: 'Word goal', numeric: true },
+        ]}
+        initial={{ title: p.title, genre: p.genre, status: p.status, goal: String(p.goal) }}
+        onClose={() => setSettings(false)}
+        onSave={(v) => {
+          setSettings(false);
+          commit({ ...p, title: v.title.trim(), genre: v.genre, status: v.status as Status, goal: Math.max(1000, parseInt(v.goal, 10) || p.goal) });
+        }}
+        onDelete={() => Alert.alert('Delete this story?', 'The whole project will be removed from this phone. This cannot be undone.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Delete', style: 'destructive', onPress: async () => { setSettings(false); await deleteProject(pid); navigation.goBack(); } },
+        ])}
+      />
+
+      <FormModal
+        visible={newCh} title="New chapter" saveLabel="Add"
+        fields={[{ key: 'title', label: 'Title', placeholder: `Chapter ${p.chapters.length + 1}` }]}
+        onClose={() => setNewCh(false)}
+        onSave={async (v) => {
+          setNewCh(false);
+          const c = { id: uid(), title: v.title.trim(), text: '', status: 'Planned' as ChapterStatus };
+          await commit({ ...p, chapters: [...p.chapters, c] });
+          navigation.navigate('Editor', { pid, cid: c.id });
+        }}
+      />
+
+      <FormModal
+        visible={!!ed} title="Chapter"
+        fields={[{ key: 'title', label: 'Title' }, { key: 'status', label: 'Status', options: ['Planned', 'Writing', 'Done'] }]}
+        initial={ed ? { title: ed.title, status: ed.status } : undefined}
+        onClose={() => setEditCh(null)}
+        onSave={(v) => {
+          const id = editCh; setEditCh(null);
+          commit({ ...p, chapters: p.chapters.map((c) => (c.id === id ? { ...c, title: v.title.trim(), status: v.status as ChapterStatus } : c)) });
+        }}
+        onDelete={() => {
+          const id = editCh;
+          if (p.chapters.length <= 1) { Alert.alert('Keep one chapter', 'A story needs at least one chapter.'); return; }
+          Alert.alert('Delete this chapter?', 'Its text will be removed.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Delete', style: 'destructive', onPress: () => { setEditCh(null); commit({ ...p, chapters: p.chapters.filter((c) => c.id !== id) }); } },
+          ]);
+        }}
+      />
+    </View>
+  );
+}
