@@ -1,0 +1,36 @@
+name: Update book catalogue
+
+# Builds assets/catalog.json (the offline book list bundled in the app) and saves it to the repo.
+# Run by hand from the Actions tab, or it runs by itself on the 1st of each month.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 1 * *'
+  push:
+    paths:
+      - scripts/build-catalog.mjs
+      - .github/workflows/update-catalog.yml
+
+permissions:
+  contents: write
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/build-catalog.mjs
+      - name: Save the catalogue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/catalog.json
+          if git diff --cached --quiet; then echo "No change"; else
+            git commit -m "Update book catalogue"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
