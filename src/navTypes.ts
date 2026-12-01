@@ -10,4 +10,5 @@ export type RootParams = {
   Characters: { pid: string };
   World: { pid: string };
   ProjNotes: { pid: string };
+  Settings: undefined;
 };

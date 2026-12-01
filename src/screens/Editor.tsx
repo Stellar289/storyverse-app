@@ -4,7 +4,8 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
 import { findNewName } from '../lib/suggest';
-import { DAILY_GOAL, Project, addDaily, getDaily, loadProject, saveProject, uid, wordCount } from '../lib/studio';
+import { loadApp } from '../lib/settings';
+import { Project, addDaily, getDaily, loadProject, saveProject, uid, wordCount } from '../lib/studio';
 import { RootParams } from '../navTypes';
 import { F, useTheme } from '../theme';
 
@@ -19,6 +20,7 @@ export default function Editor({ route, navigation }: Props) {
   const [status, setStatus] = useState('Saved automatically');
   const [suggest, setSuggest] = useState<string | null>(null);
   const [daily, setDaily] = useState(0);
+  const [goal, setGoal] = useState(500);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
@@ -66,7 +68,7 @@ export default function Editor({ route, navigation }: Props) {
       textRef.current = ch.text;
       lastWords.current = wordCount(ch.text);
       hist.current = [ch.text]; pos.current = 0;
-      setText(ch.text); setReady(true); setDaily(await getDaily());
+      setText(ch.text); setReady(true); setDaily(await getDaily()); setGoal((await loadApp()).dailyWords);
       runSuggest();
     })();
     return () => {
@@ -126,7 +128,7 @@ export default function Editor({ route, navigation }: Props) {
   const idx = p ? p.chapters.findIndex((c) => c.id === cid) : 0;
   const title = p?.chapters[idx]?.title ?? '';
   const words = wordCount(text);
-  const goalPct = Math.min(100, Math.round((daily / DAILY_GOAL) * 100));
+  const goalPct = Math.min(100, Math.round((daily / goal) * 100));
   const tool = (icon: string, label: string, on: () => void, dim?: boolean) => (
     <Pressable onPress={on} style={{ alignItems: 'center', gap: 4, opacity: dim ? 0.35 : 1 }}>
       <Text style={{ fontSize: 18, color: t.text }}>{icon}</Text>

@@ -95,7 +95,41 @@ export async function getReadingMinutes(): Promise<number> {
   }
 }
 
+const DAYS_KEY = 'sv.readdays';
+
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+async function loadDays(): Promise<Record<string, number>> {
+  try {
+    const raw = await AsyncStorage.getItem(DAYS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function addReadingMinutes(m: number) {
   const total = (await getReadingMinutes()) + m;
   await AsyncStorage.setItem(STATS_KEY, JSON.stringify({ minutes: total }));
+  const days = await loadDays();
+  const k = dayKey();
+  days[k] = (days[k] ?? 0) + m;
+  const keep = Object.keys(days).sort().slice(-120); // about the last four months
+  const trimmed: Record<string, number> = {};
+  keep.forEach((x) => { trimmed[x] = days[x]; });
+  await AsyncStorage.setItem(DAYS_KEY, JSON.stringify(trimmed));
+}
+
+export async function readingToday(): Promise<number> {
+  return (await loadDays())[dayKey()] ?? 0;
+}
+
+// Days in a row with some reading, counting back from today (or yesterday if you have not read yet today).
+export async function readingStreak(): Promise<number> {
+  const days = await loadDays();
+  const d = new Date();
+  if ((days[dayKey(d)] ?? 0) < 1) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while ((days[dayKey(d)] ?? 0) >= 1) { n++; d.setDate(d.getDate() - 1); }
+  return n;
 }

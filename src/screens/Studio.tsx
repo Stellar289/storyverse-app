@@ -4,7 +4,8 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import FormModal from '../components/FormModal';
-import { DAILY_GOAL, Status, Summary, ago, createProject, getDaily, listProjects } from '../lib/studio';
+import { loadApp } from '../lib/settings';
+import { Status, Summary, ago, createProject, getDaily, listProjects } from '../lib/studio';
 import { F, useTheme } from '../theme';
 
 export const GENRE_OPTIONS = ['Fantasy', 'Romance', 'Sci-Fi', 'Mystery', 'Adventure', 'Horror', 'Drama', 'Other'];
@@ -16,10 +17,12 @@ export default function Studio() {
   const [list, setList] = useState<Summary[]>([]);
   const [daily, setDaily] = useState(0);
   const [form, setForm] = useState(false);
+  const [goal, setGoal] = useState(500);
 
   useFocusEffect(useCallback(() => {
     listProjects().then(setList);
     getDaily().then(setDaily);
+    loadApp().then((a) => setGoal(a.dailyWords));
   }, []));
 
   const items: CarouselItem[] = list.map((p) => ({
@@ -43,7 +46,7 @@ export default function Studio() {
     ['⚑', 'World', () => latest('World')],
   ];
 
-  const pct = Math.min(1, daily / DAILY_GOAL);
+  const pct = Math.min(1, daily / goal);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -65,7 +68,7 @@ export default function Studio() {
         <View style={{ marginHorizontal: 20, padding: 16, borderRadius: 18, backgroundColor: t.card }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ color: t.text, fontSize: 14, fontFamily: F.reg }}>Today's writing goal</Text>
-            <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg }}>{daily} of {DAILY_GOAL} words</Text>
+            <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg }}>{daily} of {goal} words</Text>
           </View>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: t.border, marginTop: 10 }}>
             <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.accent }} />

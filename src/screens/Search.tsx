@@ -8,7 +8,7 @@ import { ErrorBox, Loading } from '../components/StateView';
 import { BackIcon, SearchIcon } from '../components/Icons';
 import { GBook, fetchBooks, fetchUrl } from '../lib/gutenberg';
 import { RootParams } from '../navTypes';
-import { GENRES } from './Discover';
+import { GENRES } from '../lib/genres';
 import { F, useTheme } from '../theme';
 
 type Props = NativeStackScreenProps<RootParams, 'Search'>;

@@ -8,22 +8,13 @@ import Cover from '../components/Cover';
 import { ErrorBox, Loading } from '../components/StateView';
 import { SearchIcon } from '../components/Icons';
 import { GBook, Page, colorFor, compact, coverUrl, fetchBooks, fetchUrl, shortTitle } from '../lib/gutenberg';
+import { GENRES } from '../lib/genres';
+import { loadApp } from '../lib/settings';
 import { Book, loadBooks } from '../lib/store';
 import { F, useTheme } from '../theme';
 
-const TABS = ['Discover', 'Trending', 'Genres', 'My Library'] as const;
+const TABS = ['Discover', 'For You', 'Trending', 'Genres', 'My Library'] as const;
 type Tab = (typeof TABS)[number];
-
-export const GENRES: { name: string; topic: string; color: string }[] = [
-  { name: 'Fantasy', topic: 'fantasy', color: '#2E5AA8' },
-  { name: 'Romance', topic: 'romance', color: '#8A2F4B' },
-  { name: 'Sci-Fi', topic: 'science fiction', color: '#1F6F6B' },
-  { name: 'Mystery', topic: 'mystery', color: '#6B3A82' },
-  { name: 'Adventure', topic: 'adventure', color: '#B4452F' },
-  { name: 'Humor', topic: 'humor', color: '#3A7D44' },
-  { name: 'Horror', topic: 'horror', color: '#4A3A6B' },
-  { name: 'Poetry', topic: 'poetry', color: '#A8742E' },
-];
 
 export default function Discover() {
   const t = useTheme();
@@ -40,6 +31,31 @@ export default function Discover() {
   const [list, setList] = useState<GBook[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // For You tab: books from the genres picked in onboarding or settings
+  const [mine, setMine] = useState<GBook[]>([]);
+  const [mineState, setMineState] = useState<'idle' | 'loading' | 'none' | 'error'>('idle');
+  const loadMine = useCallback(async () => {
+    setMineState('loading');
+    try {
+      const names = (await loadApp()).genres.slice(0, 4);
+      const topics = GENRES.filter((g) => names.includes(g.name));
+      if (!topics.length) { setMine([]); setMineState('none'); return; }
+      const pages = await Promise.all(topics.map((g) => fetchBooks({ topic: g.topic })));
+      const seen = new Set<number>();
+      const mixed: GBook[] = [];
+      for (let i = 0; i < 10; i++) {
+        for (const pg of pages) {
+          const b = pg.results[i];
+          if (b && !seen.has(b.id)) { seen.add(b.id); mixed.push(b); }
+        }
+      }
+      setMine(mixed); setMineState('idle');
+    } catch {
+      setMineState('error');
+    }
+  }, []);
+  useEffect(() => { if (tab === 'For You') loadMine(); }, [tab, loadMine]);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -102,6 +118,28 @@ export default function Discover() {
       </ScrollView>
     </View>
   );
+
+  if (tab === 'For You') {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        {header}
+        {mineState === 'loading' ? <Loading /> : mineState === 'error' ? (
+          <ErrorBox message="Could not load your picks. Check your connection." onRetry={loadMine} />
+        ) : mineState === 'none' ? (
+          <View style={{ margin: 20, padding: 20, borderRadius: 18, backgroundColor: t.card, alignItems: 'center' }}>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med, textAlign: 'center' }}>Pick a few favorite genres to see books chosen for you.</Text>
+            <Pressable onPress={() => nav.navigate('Settings')} style={{ marginTop: 14, paddingVertical: 10, paddingHorizontal: 22, borderRadius: 14, backgroundColor: t.accent }}>
+              <Text style={{ color: t.accentText, fontFamily: F.semi }}>Choose genres</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <FlatList data={mine} keyExtractor={(b) => String(b.id)} ListHeaderComponent={<View style={{ height: 10 }} />}
+            renderItem={({ item }) => <BookRow book={item} onPress={() => open(item)} />}
+            ListFooterComponent={<View style={{ height: 24 }} />} />
+        )}
+      </View>
+    );
+  }
 
   if (tab === 'Trending') {
     return (

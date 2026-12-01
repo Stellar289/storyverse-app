@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 
 export type Theme = {
@@ -39,8 +40,25 @@ export const light: Theme = {
   link: '#1857C2',
 };
 
-export const useTheme = (): Theme =>
-  useColorScheme() === 'light' ? light : dark;
+export type Appearance = 'System' | 'Dark' | 'Light';
+let appearance: Appearance = 'System';
+const subs = new Set<() => void>();
+export const getAppearance = () => appearance;
+export function setAppearance(a: Appearance) {
+  appearance = a;
+  subs.forEach((f) => f());
+}
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => { subs.delete(f); };
+};
+
+export const useTheme = (): Theme => {
+  const system = useColorScheme();
+  const pref = useSyncExternalStore(subscribe, getAppearance);
+  const isLight = pref === 'Light' || (pref === 'System' && system === 'light');
+  return isLight ? light : dark;
+};
 
 // Placeholder cover colors until real artwork exists.
 export const coverColors = [

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -11,6 +11,11 @@ import Library from './src/screens/Library';
 import Reader from './src/screens/Reader';
 import Details from './src/screens/Details';
 import Search from './src/screens/Search';
+import Home from './src/screens/Home';
+import Profile from './src/screens/Profile';
+import Settings from './src/screens/Settings';
+import Onboarding from './src/screens/Onboarding';
+import { loadApp, saveApp } from './src/lib/settings';
 import Studio from './src/screens/Studio';
 import ProjectScreen from './src/screens/Project';
 import Editor from './src/screens/Editor';
@@ -23,17 +28,6 @@ import { F, useTheme } from './src/theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootParams>();
-
-// Placeholder for screens that are not built yet.
-const Soon = ({ name }: { name: string }) => {
-  const t = useTheme();
-  return (
-    <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: t.text, fontSize: 20, fontFamily: F.med }}>{name}</Text>
-      <Text style={{ color: t.muted, marginTop: 6, fontFamily: F.reg }}>Coming soon</Text>
-    </View>
-  );
-};
 
 function Tabs() {
   const t = useTheme();
@@ -48,15 +42,11 @@ function Tabs() {
         tabBarLabelStyle: { fontSize: 11, fontFamily: F.reg },
       }}
     >
-      <Tab.Screen name="Home" options={{ tabBarIcon: ({ color }) => <HomeIcon color={color} /> }}>
-        {() => <Soon name="Home" />}
-      </Tab.Screen>
+      <Tab.Screen name="Home" component={Home} options={{ tabBarIcon: ({ color }) => <HomeIcon color={color} /> }} />
       <Tab.Screen name="Explore" component={Discover} options={{ tabBarIcon: ({ color }) => <ExploreIcon color={color} /> }} />
       <Tab.Screen name="Library" component={Library} options={{ tabBarIcon: ({ color }) => <LibraryIcon color={color} /> }} />
       <Tab.Screen name="Create" component={Studio} options={{ tabBarIcon: ({ color }) => <CreateIcon color={color} /> }} />
-      <Tab.Screen name="Profile" options={{ tabBarIcon: ({ color }) => <ProfileIcon color={color} /> }}>
-        {() => <Soon name="Profile" />}
-      </Tab.Screen>
+      <Tab.Screen name="Profile" component={Profile} options={{ tabBarIcon: ({ color }) => <ProfileIcon color={color} /> }} />
     </Tab.Navigator>
   );
 }
@@ -66,7 +56,17 @@ export default function App() {
   const [loaded] = useFonts({
     Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Literata_400Regular, Literata_500Medium,
   });
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  useEffect(() => { loadApp().then((a) => setOnboarded(a.onboarded)); }, []);
+  if (!loaded || onboarded === null) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!onboarded) {
+    return (
+      <>
+        <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />
+        <Onboarding onDone={async (genres) => { await saveApp({ onboarded: true, genres }); setOnboarded(true); }} />
+      </>
+    );
+  }
   return (
     <NavigationContainer>
       <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />
@@ -80,6 +80,7 @@ export default function App() {
         <Stack.Screen name="Characters" component={Characters} />
         <Stack.Screen name="World" component={World} />
         <Stack.Screen name="ProjNotes" component={ProjNotes} />
+        <Stack.Screen name="Settings" component={Settings} />
       </Stack.Navigator>
     </NavigationContainer>
   );
