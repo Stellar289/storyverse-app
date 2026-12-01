@@ -8,7 +8,8 @@ import Cover from '../components/Cover';
 import { ErrorBox, Loading } from '../components/StateView';
 import { SearchIcon } from '../components/Icons';
 import { GBook, Page, colorFor, compact, coverUrl, fetchBooks, fetchUrl, shortTitle } from '../lib/gutenberg';
-import { GENRES } from '../lib/genres';
+import { GENRES, IMAGE_GENRES, PLAIN_GENRES } from '../lib/genres';
+import GenreCard from '../components/GenreCard';
 import { loadApp } from '../lib/settings';
 import { Book, loadBooks } from '../lib/store';
 import { F, useTheme } from '../theme';
@@ -123,7 +124,7 @@ export default function Discover() {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         {header}
-        {mineState === 'loading' ? <Loading /> : mineState === 'error' ? (
+        {mineState === 'loading' ? <Loading note="Loading books. This can take a little while on a slow connection." /> : mineState === 'error' ? (
           <ErrorBox message="Could not load your picks. Check your connection." onRetry={loadMine} />
         ) : mineState === 'none' ? (
           <View style={{ margin: 20, padding: 20, borderRadius: 18, backgroundColor: t.card, alignItems: 'center' }}>
@@ -153,7 +154,7 @@ export default function Discover() {
             onEndReached={loadMore}
             onEndReachedThreshold={0.6}
             ListHeaderComponent={<View style={{ height: 10 }} />}
-            ListFooterComponent={busy || loading ? <Loading /> : <View style={{ height: 24 }} />}
+            ListFooterComponent={busy || loading ? <Loading note="Loading books. This can take a little while on a slow connection." /> : <View style={{ height: 24 }} />}
           />
         )}
       </View>
@@ -166,12 +167,15 @@ export default function Discover() {
         {header}
         <ScrollView contentContainerStyle={{ paddingTop: 20, paddingBottom: 24 }}>
           <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginBottom: 12 }}>Browse genres</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 }}>
-            {GENRES.map((g) => (
-              <Pressable key={g.name} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })}
-                style={{ width: '47.5%', height: 72, borderRadius: 16, padding: 14, justifyContent: 'flex-end', backgroundColor: g.color }}>
-                <Text style={{ color: '#fff', fontSize: 15, fontFamily: F.semi }}>{g.name}</Text>
-              </Pressable>
+          <View style={{ gap: 12, paddingHorizontal: 20 }}>
+            {IMAGE_GENRES.map((g) => (
+              <GenreCard key={g.name} genre={g} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} />
+            ))}
+          </View>
+          <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 22, marginBottom: 12 }}>More genres</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingHorizontal: 20 }}>
+            {PLAIN_GENRES.map((g) => (
+              <GenreCard key={g.name} genre={g} half onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} />
             ))}
           </View>
         </ScrollView>
@@ -183,7 +187,7 @@ export default function Discover() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {header}
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        {loading && <Loading />}
+        {loading && <Loading note="Loading books. This can take a little while on a slow connection." />}
         {error ? <ErrorBox message={error} onRetry={load} /> : null}
         {featured.length > 0 && (
           <FocusCarousel items={featured} onPress={(i) => { const b = byId(i.id); if (b) open(b); }} />

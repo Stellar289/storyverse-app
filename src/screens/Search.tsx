@@ -8,7 +8,8 @@ import { ErrorBox, Loading } from '../components/StateView';
 import { BackIcon, SearchIcon } from '../components/Icons';
 import { GBook, fetchBooks, fetchUrl } from '../lib/gutenberg';
 import { RootParams } from '../navTypes';
-import { GENRES } from '../lib/genres';
+import { IMAGE_GENRES } from '../lib/genres';
+import GenreCard from '../components/GenreCard';
 import { F, useTheme } from '../theme';
 
 type Props = NativeStackScreenProps<RootParams, 'Search'>;
@@ -108,12 +109,9 @@ export default function Search({ route, navigation }: Props) {
             </>
           )}
           <Text style={heading(t.text)}>Browse genres</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 }}>
-            {GENRES.slice(0, 6).map((g) => (
-              <Pressable key={g.name} onPress={() => navigation.push('Search', { topic: g.topic, title: g.name })}
-                style={{ width: '47.5%', height: 72, borderRadius: 16, padding: 14, justifyContent: 'flex-end', backgroundColor: g.color }}>
-                <Text style={{ color: '#fff', fontSize: 15, fontFamily: F.semi }}>{g.name}</Text>
-              </Pressable>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingHorizontal: 20 }}>
+            {IMAGE_GENRES.map((g) => (
+              <GenreCard key={g.name} genre={g} half onPress={() => navigation.push('Search', { topic: g.topic, title: g.name })} />
             ))}
           </View>
         </View>
@@ -128,7 +126,7 @@ export default function Search({ route, navigation }: Props) {
           onEndReached={loadMore}
           onEndReachedThreshold={0.6}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={loading ? <Loading /> : (
+          ListEmptyComponent={loading ? <Loading note="Searching the library. The first search can take up to a minute." /> : (
             <Text style={{ color: t.muted, textAlign: 'center', marginTop: 40, fontFamily: F.reg }}>No books found.</Text>
           )}
           ListFooterComponent={loading && items.length > 0 ? <Loading /> : <View style={{ height: 24 }} />}

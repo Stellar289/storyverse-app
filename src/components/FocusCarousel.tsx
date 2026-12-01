@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -8,6 +8,7 @@ import Animated, {
   useSharedValue,
   SharedValue,
 } from 'react-native-reanimated';
+import { HEADERS } from '../lib/net';
 import { useTheme } from '../theme';
 
 export type CarouselItem = {
@@ -38,6 +39,7 @@ function Card({
   step: number; w: number; h: number; onPress?: (item: CarouselItem) => void;
 }) {
   const t = useTheme();
+  const [loaded, setLoaded] = useState(false);
   const input = [(index - 1) * step, index * step, (index + 1) * step];
 
   // Centered card grows and stays bright; neighbors shrink and fade.
@@ -62,7 +64,7 @@ function Card({
         }, glowStyle]}
       >
         {item.image ? (
-          <Image source={{ uri: item.image }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+          <Image source={{ uri: item.image, headers: HEADERS }} resizeMode="cover" onLoad={() => setLoaded(true)} style={StyleSheet.absoluteFill} />
         ) : null}
         {(item.tag || item.rating) && (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -71,8 +73,8 @@ function Card({
           </View>
         )}
         <View style={{ marginTop: 'auto' }}>
-          {!item.image && <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>{item.title}</Text>}
-          {!item.image && item.meta ? <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>{item.meta}</Text> : null}
+          {!(item.image && loaded) && <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>{item.title}</Text>}
+          {!(item.image && loaded) && item.meta ? <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>{item.meta}</Text> : null}
           {item.progress !== undefined && (
             <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 8 }}>
               <View style={{ width: `${item.progress * 100}%`, height: 4, borderRadius: 2, backgroundColor: t.accent }} />

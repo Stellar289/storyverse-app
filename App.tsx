@@ -14,6 +14,7 @@ import Search from './src/screens/Search';
 import Home from './src/screens/Home';
 import Profile from './src/screens/Profile';
 import Settings from './src/screens/Settings';
+import ConnectionTest from './src/screens/ConnectionTest';
 import Onboarding from './src/screens/Onboarding';
 import { loadApp, saveApp } from './src/lib/settings';
 import Studio from './src/screens/Studio';
@@ -81,6 +82,7 @@ export default function App() {
         <Stack.Screen name="World" component={World} />
         <Stack.Screen name="ProjNotes" component={ProjNotes} />
         <Stack.Screen name="Settings" component={Settings} />
+        <Stack.Screen name="ConnectionTest" component={ConnectionTest} />
       </Stack.Navigator>
     </NavigationContainer>
   );

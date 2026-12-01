@@ -112,6 +112,13 @@ export default function Settings({ navigation }: Props) {
           </View>
         </Section>
 
+        <Section title="Help">
+          <Pressable onPress={() => navigation.navigate('ConnectionTest')} style={{ padding: 16 }}>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Connection test</Text>
+            <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Check that books, covers and downloads can load</Text>
+          </Pressable>
+        </Section>
+
         <Section title="About">
           <Pressable onPress={() => Alert.alert('Your data stays with you', 'Your books, stories and settings are stored only on this phone. Nothing is uploaded. If you remove the app, they are removed too.')}
             style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: t.border }}>

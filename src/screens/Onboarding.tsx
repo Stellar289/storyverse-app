@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { GENRES } from '../lib/genres';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { IMAGE_GENRES } from '../lib/genres';
+import GenreCard from '../components/GenreCard';
 import { F, useTheme } from '../theme';
 
 const COVERS: [string, string][] = [
@@ -43,18 +44,13 @@ export default function Onboarding({ onDone }: { onDone: (genres: string[]) => v
         <Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, fontFamily: F.reg, marginBottom: 28 }}>
           Pick a few genres and we will tune your recommendations. You can change this later.
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {GENRES.map((g) => {
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 170 }}>
+          {IMAGE_GENRES.map((g) => {
             const on = picked.includes(g.name);
-            return (
-              <Pressable key={g.name} onPress={() => setPicked(on ? picked.filter((x) => x !== g.name) : [...picked, g.name])}
-                style={{ paddingVertical: 11, paddingHorizontal: 18, borderRadius: 22, backgroundColor: on ? t.accent : t.card2 }}>
-                <Text style={{ fontSize: 14, fontFamily: on ? F.semi : F.reg, color: on ? t.accentText : t.text }}>{g.name}</Text>
-              </Pressable>
-            );
+            return <GenreCard key={g.name} genre={g} selected={on} onPress={() => setPicked(on ? picked.filter((x) => x !== g.name) : [...picked, g.name])} />;
           })}
-        </View>
-        <View style={{ position: 'absolute', left: 28, right: 28, bottom: 40 }}>
+        </ScrollView>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 28, paddingTop: 16, paddingBottom: 40, backgroundColor: t.bg }}>
           <Pressable onPress={() => onDone(picked)} style={{ height: 56, borderRadius: 18, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: t.accentText, fontSize: 16, fontFamily: F.semi }}>Start reading</Text>
           </Pressable>

@@ -11,4 +11,5 @@ export type RootParams = {
   World: { pid: string };
   ProjNotes: { pid: string };
   Settings: undefined;
+  ConnectionTest: undefined;
 };

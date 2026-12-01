@@ -1,5 +1,7 @@
 // Free book catalogue: Gutendex (open source API over Project Gutenberg, public domain books).
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { coverColors } from '../theme';
+import { HEADERS } from './net';
 
 export type GBook = {
   id: number;
@@ -16,24 +18,77 @@ export type GBook = {
 export type Page = { count: number; next: string | null; results: GBook[] };
 
 const BASE = 'https://gutendex.com/books/';
-const cache = new Map<string, Page>();
+const mem = new Map<string, Page>();
+const TTL = 12 * 3600 * 1000;
+const MAX_CACHED = 24;
 
-export async function fetchUrl(url: string): Promise<Page> {
-  const hit = cache.get(url);
-  if (hit) return hit;
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);
+// Keep only what the app uses, so saved pages stay small.
+function slim(b: GBook): GBook {
+  const f: Record<string, string> = {};
+  for (const [k, v] of Object.entries(b.formats ?? {})) {
+    if (k === 'application/epub+zip' || k === 'image/jpeg' || k.startsWith('text/plain')) f[k] = v;
+  }
+  return {
+    id: b.id, title: b.title, authors: (b.authors ?? []).slice(0, 2).map((x) => ({ name: x.name })),
+    summaries: b.summaries?.slice(0, 1), subjects: (b.subjects ?? []).slice(0, 6),
+    bookshelves: (b.bookshelves ?? []).slice(0, 6), languages: b.languages ?? [],
+    download_count: b.download_count ?? 0, formats: f,
+  };
+}
+
+async function readCache(url: string, anyAge: boolean): Promise<Page | null> {
   try {
-    const res = await fetch(url, { signal: ctl.signal });
-    if (!res.ok) throw new Error(`Catalogue error ${res.status}`);
+    const raw = await AsyncStorage.getItem(`gx:${url}`);
+    if (!raw) return null;
+    const { t, page } = JSON.parse(raw) as { t: number; page: Page };
+    return anyAge || Date.now() - t < TTL ? page : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeCache(url: string, page: Page) {
+  try {
+    await AsyncStorage.setItem(`gx:${url}`, JSON.stringify({ t: Date.now(), page }));
+    const raw = await AsyncStorage.getItem('gx:index');
+    const idx: string[] = raw ? JSON.parse(raw) : [];
+    const all = [url, ...idx.filter((x) => x !== url)];
+    const drop = all.slice(MAX_CACHED);
+    await AsyncStorage.setItem('gx:index', JSON.stringify(all.slice(0, MAX_CACHED)));
+    if (drop.length) await AsyncStorage.multiRemove(drop.map((x) => `gx:${x}`));
+  } catch { /* the cache is optional */ }
+}
+
+async function once(url: string): Promise<Page> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 45000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal, headers: { ...HEADERS, Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`The catalogue answered with error ${res.status}.`);
     const page = (await res.json()) as Page;
-    cache.set(url, page);
-    return page;
+    return { count: page.count, next: page.next, results: page.results.map(slim) };
   } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error('The catalogue took too long to answer.');
+    if (e?.name === 'AbortError') throw new Error('The catalogue is slow right now. Please try again.');
+    if (e instanceof Error && e.message.startsWith('The catalogue')) throw e;
     throw new Error('Could not reach the catalogue. Check your connection.');
   } finally {
     clearTimeout(timer);
+  }
+}
+
+export async function fetchUrl(url: string): Promise<Page> {
+  const hit = mem.get(url) ?? (await readCache(url, false));
+  if (hit) { mem.set(url, hit); return hit; }
+  try {
+    let page: Page;
+    try { page = await once(url); } catch { page = await once(url); } // one retry
+    mem.set(url, page);
+    writeCache(url, page);
+    return page;
+  } catch (e) {
+    const old = await readCache(url, true); // better an old list than nothing
+    if (old) return old;
+    throw e;
   }
 }
 
