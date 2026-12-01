@@ -133,3 +133,15 @@ export async function readingStreak(): Promise<number> {
   while ((days[dayKey(d)] ?? 0) >= 1) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
+
+// Last seven days (oldest first) with minutes read, for the weekly streak row.
+export async function lastDays(n = 7): Promise<{ label: string; minutes: number; today: boolean }[]> {
+  const days = await loadDays();
+  const out: { label: string; minutes: number; today: boolean }[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    out.push({ label: 'SMTWTFS'.charAt(d.getDay()), minutes: days[dayKey(d)] ?? 0, today: i === 0 });
+  }
+  return out;
+}

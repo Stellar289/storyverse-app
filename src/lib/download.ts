@@ -11,13 +11,28 @@ export async function findLocal(gid: number): Promise<Book | undefined> {
 
 type Source = { url: string; ext: 'epub' | 'txt' };
 
-// Several places to try, smallest first. The "noimages" EPUB is much smaller and the app only reads text anyway.
+// Project Gutenberg's main site sometimes refuses apps (error 503), so the same book is also
+// tried from the public mirror sites, as plain text.
+export const MIRRORS = [
+  'https://gutenberg.pglaf.org',
+  'https://mirror.csclub.uwaterloo.ca/gutenberg',
+  'https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg',
+];
+
+export const mirrorDir = (id: number) =>
+  id < 10 ? `0/${id}` : `${String(id).slice(0, -1).split('').join('/')}/${id}`;
+
 function sources(g: GBook): Source[] {
   const id = g.id;
   const list: Source[] = [{ url: `https://www.gutenberg.org/ebooks/${id}.epub.noimages`, ext: 'epub' }];
   const e = epubUrl(g);
   if (e) list.push({ url: e, ext: 'epub' });
   list.push({ url: `https://www.gutenberg.org/cache/epub/${id}/pg${id}.epub`, ext: 'epub' });
+  for (const m of MIRRORS) {
+    for (const f of [`${id}-0.txt`, `${id}.txt`, `${id}-8.txt`]) {
+      list.push({ url: `${m}/${mirrorDir(id)}/${f}`, ext: 'txt' });
+    }
+  }
   const tx = txtUrl(g);
   if (tx) list.push({ url: tx, ext: 'txt' });
   list.push({ url: `https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`, ext: 'txt' });
@@ -39,24 +54,46 @@ async function looksRight(uri: string, ext: 'epub' | 'txt'): Promise<boolean> {
   }
 }
 
+// Download with a time limit, so one dead server cannot hold everything up.
+async function fetchTo(url: string, dest: string, onProgress?: (p: number) => void): Promise<number | null> {
+  const dl = FileSystem.createDownloadResumable(url, dest, { headers: HEADERS }, (p) => {
+    if (onProgress && p.totalBytesExpectedToWrite > 0) onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => { dl.pauseAsync().catch(() => {}); resolve(null); }, 40000);
+  });
+  try {
+    const res = await Promise.race([dl.downloadAsync().then((r) => (r ? r.status : -1)), limit]);
+    return res;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 // Downloads a Project Gutenberg book, stores it on the phone and returns it.
 export async function downloadBook(g: GBook, onProgress?: (p: number) => void): Promise<Book> {
   const existing = await findLocal(g.id);
   if (existing) return existing;
 
   const problems: string[] = [];
+  const refused = new Set<string>(); // hosts that already said no
   for (const src of sources(g)) {
+    const h = host(src.url);
+    if (refused.has(h)) continue;
     const dest = `${FileSystem.cacheDirectory}pg${g.id}.${src.ext}`;
     try {
       onProgress?.(0);
-      const dl = FileSystem.createDownloadResumable(src.url, dest, { headers: HEADERS }, (p) => {
-        if (onProgress && p.totalBytesExpectedToWrite > 0) onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
-      });
-      const res = await dl.downloadAsync();
-      if (!res || res.status !== 200) { problems.push(`${host(src.url)}: error ${res?.status ?? 'none'}`); continue; }
-      if (!(await looksRight(res.uri, src.ext))) { problems.push(`${host(src.url)}: not a book file`); continue; }
+      const status = await fetchTo(src.url, dest, onProgress);
+      if (status === null) { problems.push(`${h}: no answer`); refused.add(h); continue; }
+      if (status !== 200) {
+        problems.push(`${h}: error ${status}`);
+        if (status !== 404) refused.add(h); // 404 only means this file name is not there
+        continue;
+      }
+      if (!(await looksRight(dest, src.ext))) { problems.push(`${h}: not a book file`); continue; }
 
-      const parsed = await parseFile(res.uri, `pg${g.id}.${src.ext}`);
+      const parsed = await parseFile(dest, `pg${g.id}.${src.ext}`);
       parsed.title = shortTitle(g.title);
       parsed.author = authorName(g);
       const book = makeBook(parsed);
@@ -65,10 +102,10 @@ export async function downloadBook(g: GBook, onProgress?: (p: number) => void): 
       await addBook(book, parsed.chapters);
       return book;
     } catch (e: any) {
-      problems.push(`${host(src.url)}: ${String(e?.message ?? e).slice(0, 60)}`);
+      problems.push(`${h}: ${String(e?.message ?? e).slice(0, 60)}`);
     } finally {
       FileSystem.deleteAsync(dest, { idempotent: true }).catch(() => {});
     }
   }
-  throw new Error(`Could not download this book.\n\n${[...new Set(problems)].slice(0, 4).join('\n')}\n\nTry again, or open Settings, then Connection test.`);
+  throw new Error(`Could not download this book.\n\n${[...new Set(problems)].slice(0, 5).join('\n')}\n\nOpen Settings, then Connection test, and share the result.`);
 }

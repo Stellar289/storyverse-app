@@ -7,7 +7,7 @@ import BookRow from '../components/BookRow';
 import Cover from '../components/Cover';
 import { ErrorBox, Loading } from '../components/StateView';
 import { SearchIcon } from '../components/Icons';
-import { GBook, Page, colorFor, compact, coverUrl, fetchBooks, fetchUrl, shortTitle } from '../lib/gutenberg';
+import { GBook, Page, authorName, colorFor, compact, coverUrl, fetchBooks, fetchUrl, shortTitle } from '../lib/gutenberg';
 import { GENRES, IMAGE_GENRES, PLAIN_GENRES } from '../lib/genres';
 import GenreCard from '../components/GenreCard';
 import { loadApp } from '../lib/settings';
@@ -88,7 +88,7 @@ export default function Discover() {
   const byId = (id: string) => [...popular, ...more, ...list].find((b) => String(b.id) === id);
 
   const featured: CarouselItem[] = popular.map((b) => ({
-    id: String(b.id), title: shortTitle(b.title), tag: 'Novel',
+    id: String(b.id), title: shortTitle(b.title), meta: authorName(b), tag: 'Novel',
     rating: `${compact(b.download_count)} reads`, color: colorFor(b.id), image: coverUrl(b),
   }));
 
@@ -199,6 +199,21 @@ export default function Discover() {
               onPress={(i) => nav.navigate('Reader', { id: i.id })} />
           </>
         )}
+        {popular.length > 0 && (
+          <>
+            <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 4 }}>Top authors</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 18 }}>
+              {[...new Set([...popular, ...more].map((b) => authorName(b)))].filter((n) => n !== 'Unknown author').slice(0, 10).map((n, i) => (
+                <Pressable key={n} onPress={() => nav.navigate('Search', { query: n })} style={{ alignItems: 'center', width: 72 }}>
+                  <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: ['#2E5AA8', '#8A2F4B', '#1F6F6B', '#6B3A82', '#B4452F', '#3A7D44'][i % 6], alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontSize: 20, fontFamily: F.semi }}>{n.split(' ').map((w) => w.charAt(0)).slice(0, 2).join('').toUpperCase()}</Text>
+                  </View>
+                  <Text numberOfLines={2} style={{ color: t.text, fontSize: 11, fontFamily: F.reg, textAlign: 'center', marginTop: 6 }}>{n}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        )}
         {more.length > 0 && (
           <>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginHorizontal: 20, marginTop: 4 }}>
@@ -208,7 +223,7 @@ export default function Discover() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingTop: 12 }}>
               {more.map((b) => (
                 <Pressable key={b.id} onPress={() => open(b)}>
-                  <Cover title={shortTitle(b.title)} color={colorFor(b.id)} url={coverUrl(b)} w={108} h={160} radius={12} font={13} />
+                  <Cover title={shortTitle(b.title)} author={authorName(b)} color={colorFor(b.id)} url={coverUrl(b)} w={108} h={160} radius={12} font={13} />
                 </Pressable>
               ))}
             </ScrollView>

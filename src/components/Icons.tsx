@@ -53,3 +53,20 @@ export const CheckIcon = ({ color, size = 22 }: P) => (
     <Path d="M5 12l5 5 9-10" />
   </Svg>
 );
+
+export const SlidersIcon = ({ color, size = 22 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+    strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <Circle cx={15} cy={7} r={2} />
+    <Circle cx={9} cy={17} r={2} />
+  </Svg>
+);
+
+export const InfoIcon = ({ color, size = 22 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+    strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Circle cx={12} cy={12} r={9} />
+    <Path d="M12 11v5M12 8h.01" />
+  </Svg>
+);

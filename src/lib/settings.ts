@@ -11,10 +11,11 @@ export type AppSettings = {
   dailyWords: number; // writing goal
   genres: string[]; // favorite genre names
   onboarded: boolean;
+  since: number; // when the app was first used
 };
 
 export const defaultApp: AppSettings = {
-  appearance: 'System', name: 'Reader', dailyMinutes: 30, dailyWords: 500, genres: [], onboarded: false,
+  appearance: 'System', name: 'Reader', dailyMinutes: 30, dailyWords: 500, genres: [], onboarded: false, since: 0,
 };
 
 const KEY = 'sv.app';

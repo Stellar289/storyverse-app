@@ -146,7 +146,7 @@ export default function Library() {
         {shown.map((b) => (
           <Pressable key={b.id} onPress={() => open(b.id)} onLongPress={() => confirmDelete(b)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, height: 68 }}>
-            <Cover title={b.title} color={b.color} url={b.coverUrl} w={46} h={60} />
+            <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={46} h={60} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{b.title}</Text>
               <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>

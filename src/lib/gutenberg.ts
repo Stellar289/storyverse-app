@@ -59,9 +59,9 @@ async function writeCache(url: string, page: Page) {
   } catch { /* the cache is optional */ }
 }
 
-async function once(url: string): Promise<Page> {
+async function once(url: string, ms: number): Promise<Page> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 45000);
+  const timer = setTimeout(() => ctl.abort(), ms);
   try {
     const res = await fetch(url, { signal: ctl.signal, headers: { ...HEADERS, Accept: 'application/json' } });
     if (!res.ok) throw new Error(`The catalogue answered with error ${res.status}.`);
@@ -80,8 +80,11 @@ export async function fetchUrl(url: string): Promise<Page> {
   const hit = mem.get(url) ?? (await readCache(url, false));
   if (hit) { mem.set(url, hit); return hit; }
   try {
+    // searches and genre lists are the slow queries: give them one longer try instead of two
+    const slow = url.includes('search=') || url.includes('topic=');
     let page: Page;
-    try { page = await once(url); } catch { page = await once(url); } // one retry
+    if (slow) page = await once(url, 25000);
+    else { try { page = await once(url, 15000); } catch { page = await once(url, 15000); } }
     mem.set(url, page);
     writeCache(url, page);
     return page;
@@ -93,7 +96,7 @@ export async function fetchUrl(url: string): Promise<Page> {
 }
 
 export function fetchBooks(params: { search?: string; topic?: string; page?: number }): Promise<Page> {
-  const q = new URLSearchParams({ languages: 'en', copyright: 'false' });
+  const q = new URLSearchParams({ languages: 'en' });
   if (params.search) q.set('search', params.search);
   if (params.topic) q.set('topic', params.topic);
   if (params.page && params.page > 1) q.set('page', String(params.page));

@@ -1,16 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, InfoIcon, LibraryIcon, SlidersIcon } from '../components/Icons';
 import { GENRES } from '../lib/genres';
 import { APP_VERSION, AppSettings, defaultApp, formatBytes, loadApp, saveApp, storageUsed } from '../lib/settings';
 import { ReaderSettings, defaultSettings, loadSettings, saveSettings } from '../lib/store';
 import { RootParams } from '../navTypes';
-import { Appearance, F, useTheme } from '../theme';
+import { Appearance, F, readerThemes, useTheme } from '../theme';
 
 type Props = NativeStackScreenProps<RootParams, 'Settings'>;
+
+const SAMPLE = 'Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.';
+const bodyFont = (f: ReaderSettings['font']) =>
+  f === 'Literata' ? 'Literata_400Regular' : f === 'Rubik' ? 'Rubik_400Regular' : Platform.select({ android: 'serif', default: 'Georgia' });
 
 export default function Settings({ navigation }: Props) {
   const t = useTheme();
@@ -32,103 +36,167 @@ export default function Settings({ navigation }: Props) {
     saveSettings(next);
   };
 
-  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <>
-      <Text style={{ color: t.link, fontSize: 12, fontFamily: F.semi, letterSpacing: 1, marginHorizontal: 20, marginTop: 22, marginBottom: 8 }}>{title.toUpperCase()}</Text>
-      <View style={{ marginHorizontal: 20, borderRadius: 18, backgroundColor: t.card, overflow: 'hidden' }}>{children}</View>
-    </>
-  );
-
-  const Row = ({ label, children, last }: { label: string; children: React.ReactNode; last?: boolean }) => (
-    <View style={{ padding: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: t.border }}>
-      <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg, marginBottom: 10 }}>{label}</Text>
-      {children}
+  const Head = ({ icon, title, sub }: { icon: React.ReactNode; title: string; sub?: string }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 26, marginBottom: 12 }}>
+      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      <View>
+        <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>{title}</Text>
+        {sub ? <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg }}>{sub}</Text> : null}
+      </View>
     </View>
   );
 
-  const Chips = <T extends string | number>({ options, value, onPick, show }: { options: readonly T[]; value: T; onPick: (v: T) => void; show?: (v: T) => string }) => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {options.map((o) => {
-        const on = o === value;
-        return (
-          <Pressable key={String(o)} onPress={() => onPick(o)} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? t.accent : t.card2 }}>
-            <Text style={{ fontSize: 13, fontFamily: on ? F.semi : F.reg, color: on ? t.accentText : t.text }}>{show ? show(o) : String(o)}</Text>
-          </Pressable>
-        );
-      })}
+  const Card = ({ children }: { children: React.ReactNode }) => (
+    <View style={{ marginHorizontal: 20, padding: 16, borderRadius: 22, backgroundColor: t.card }}>{children}</View>
+  );
+
+  const Stepper = ({ label, value, unit, step, min, max, onChange }: { label: string; value: number; unit: string; step: number; min: number; max: number; onChange: (v: number) => void }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
+      <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pressable onPress={() => onChange(Math.max(min, value - step))} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: t.text, fontSize: 20 }}>−</Text>
+        </Pressable>
+        <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi, minWidth: 84, textAlign: 'center' }}>{value} {unit}</Text>
+        <Pressable onPress={() => onChange(Math.min(max, value + step))} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: t.accentText, fontSize: 20 }}>+</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  const rt = readerThemes[rd.theme];
+
+  const appearance: [Appearance, string][] = [['System', 'Auto'], ['Dark', 'Dark'], ['Light', 'Light']];
+  const swatch = (k: Appearance) => (
+    <View style={{ width: 62, height: 84, borderRadius: 14, overflow: 'hidden', flexDirection: k === 'System' ? 'row' : 'column' }}>
+      {k === 'System' ? (
+        <>
+          <View style={{ flex: 1, backgroundColor: '#0A1830' }} />
+          <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />
+        </>
+      ) : (
+        <View style={{ flex: 1, backgroundColor: k === 'Dark' ? '#0A1830' : '#FFFFFF', padding: 8, gap: 6 }}>
+          <View style={{ height: 8, width: '60%', borderRadius: 4, backgroundColor: k === 'Dark' ? '#F4F8FC' : '#0E2240' }} />
+          <View style={{ height: 5, borderRadius: 3, backgroundColor: k === 'Dark' ? '#2B4468' : '#C9D6E8' }} />
+          <View style={{ height: 5, width: '80%', borderRadius: 3, backgroundColor: k === 'Dark' ? '#2B4468' : '#C9D6E8' }} />
+          <View style={{ marginTop: 'auto', height: 14, borderRadius: 7, backgroundColor: k === 'Dark' ? '#F4A857' : '#F28C28' }} />
+        </View>
+      )}
     </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 30 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 34 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20 }}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12}><BackIcon color={t.text} /></Pressable>
-          <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi }}>Settings</Text>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+            <BackIcon color={t.text} size={20} />
+          </Pressable>
+          <View>
+            <Text style={{ color: t.text, fontSize: 26, fontFamily: F.semi }}>Settings</Text>
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg }}>Make Story Verse feel like yours.</Text>
+          </View>
         </View>
 
-        <Section title="Reading">
-          <Row label="App theme">
-            <Chips<Appearance> options={['System', 'Dark', 'Light']} value={app.appearance} onPick={(v) => changeApp({ appearance: v })} />
-          </Row>
-          <Row label="Book page theme">
-            <Chips<ReaderSettings['theme']> options={['night', 'sepia', 'paper']} value={rd.theme} onPick={(v) => changeRd({ theme: v })} show={(v) => v.charAt(0).toUpperCase() + v.slice(1)} />
-          </Row>
-          <Row label="Font">
-            <Chips<ReaderSettings['font']> options={['Literata', 'Rubik', 'Serif']} value={rd.font} onPick={(v) => changeRd({ font: v })} />
-          </Row>
-          <Row label={`Text size · ${rd.fontSize} pt`} last>
+        <Head icon={<SlidersIcon color={t.accent} />} title="Appearance" sub="Choose how the app looks" />
+        <View style={{ flexDirection: 'row', gap: 12, marginHorizontal: 20 }}>
+          {appearance.map(([k, label]) => {
+            const on = app.appearance === k;
+            return (
+              <Pressable key={k} onPress={() => changeApp({ appearance: k })}
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 20, backgroundColor: t.card, borderWidth: 2, borderColor: on ? t.accent : 'transparent' }}>
+                {swatch(k)}
+                <Text style={{ color: on ? t.text : t.muted, fontSize: 13, fontFamily: on ? F.semi : F.reg, marginTop: 10 }}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Head icon={<LibraryIcon color={t.accent} />} title="Reading" sub="See your changes live" />
+        <View style={{ marginHorizontal: 20, padding: 18, borderRadius: 22, backgroundColor: rt.bg, borderWidth: 1, borderColor: t.border }}>
+          <Text style={{ color: rt.label, fontSize: 11, letterSpacing: 1, fontFamily: F.reg }}>CHAPTER 1</Text>
+          <Text style={{ color: rt.text, fontSize: rd.fontSize, lineHeight: rd.fontSize * 1.7, fontFamily: bodyFont(rd.font), marginTop: 8 }}>{SAMPLE}</Text>
+        </View>
+        <View style={{ height: 12 }} />
+        <Card>
+          <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginBottom: 10 }}>PAGE THEME</Text>
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            {(['night', 'sepia', 'paper'] as const).map((k) => {
+              const on = rd.theme === k;
+              return (
+                <Pressable key={k} onPress={() => changeRd({ theme: k })} style={{ flex: 1, alignItems: 'center' }}>
+                  <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: readerThemes[k].bg, borderWidth: 3, borderColor: on ? t.accent : t.border, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: readerThemes[k].text, fontSize: 16, fontFamily: F.serif }}>Aa</Text>
+                  </View>
+                  <Text style={{ color: on ? t.text : t.muted, fontSize: 12, fontFamily: on ? F.semi : F.reg, marginTop: 6 }}>{k.charAt(0).toUpperCase() + k.slice(1)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginTop: 20, marginBottom: 10 }}>FONT</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {(['Literata', 'Rubik', 'Serif'] as const).map((f) => {
+              const on = rd.font === f;
+              return (
+                <Pressable key={f} onPress={() => changeRd({ font: f })} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, backgroundColor: on ? t.accent : t.card2 }}>
+                  <Text style={{ fontSize: 20, color: on ? t.accentText : t.text, fontFamily: bodyFont(f) }}>Aa</Text>
+                  <Text style={{ fontSize: 11, color: on ? t.accentText : t.muted, fontFamily: F.reg, marginTop: 2 }}>{f}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginTop: 20 }}>TEXT SIZE · {rd.fontSize} PT</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text style={{ color: t.text, fontSize: 13 }}>A</Text>
             <Slider value={(rd.fontSize - 14) / 12} track={t.border} fill={t.accent} onChange={(v) => changeRd({ fontSize: Math.round(14 + v * 12) })} />
-          </Row>
-        </Section>
+            <Text style={{ color: t.text, fontSize: 22 }}>A</Text>
+          </View>
+        </Card>
 
-        <Section title="Goals">
-          <Row label="Daily reading goal">
-            <Chips<number> options={[10, 20, 30, 45, 60]} value={app.dailyMinutes} onPick={(v) => changeApp({ dailyMinutes: v })} show={(v) => `${v} min`} />
-          </Row>
-          <Row label="Daily writing goal" last>
-            <Chips<number> options={[250, 500, 1000, 1500, 2000]} value={app.dailyWords} onPick={(v) => changeApp({ dailyWords: v })} show={(v) => `${v} words`} />
-          </Row>
-        </Section>
+        <Head icon={<InfoIcon color={t.accent} />} title="Daily goals" sub="Small steps, every day" />
+        <Card>
+          <Stepper label="Reading" value={app.dailyMinutes} unit="min" step={5} min={5} max={180} onChange={(v) => changeApp({ dailyMinutes: v })} />
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: 10 }} />
+          <Stepper label="Writing" value={app.dailyWords} unit="words" step={100} min={100} max={5000} onChange={(v) => changeApp({ dailyWords: v })} />
+        </Card>
 
-        <Section title="Favorite genres">
-          <View style={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Head icon={<LibraryIcon color={t.accent} />} title="Favorite genres" sub="Used for your For You picks" />
+        <Card>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {GENRES.map((g) => {
               const on = app.genres.includes(g.name);
               return (
                 <Pressable key={g.name} onPress={() => changeApp({ genres: on ? app.genres.filter((x) => x !== g.name) : [...app.genres, g.name] })}
-                  style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? t.accent : t.card2 }}>
+                  style={{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 20, backgroundColor: on ? t.accent : t.card2 }}>
                   <Text style={{ fontSize: 13, fontFamily: on ? F.semi : F.reg, color: on ? t.accentText : t.text }}>{g.name}</Text>
                 </Pressable>
               );
             })}
           </View>
-        </Section>
+        </Card>
 
-        <Section title="Library and storage">
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}>
+        <Head icon={<InfoIcon color={t.accent} />} title="Storage and help" />
+        <Card>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Used on this phone</Text>
             <Text style={{ color: t.muted, fontSize: 15, fontFamily: F.reg }}>{used === null ? '…' : formatBytes(used)}</Text>
           </View>
-        </Section>
-
-        <Section title="Help">
-          <Pressable onPress={() => navigation.navigate('ConnectionTest')} style={{ padding: 16 }}>
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
+          <Pressable onPress={() => navigation.navigate('ConnectionTest')}>
             <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Connection test</Text>
             <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Check that books, covers and downloads can load</Text>
           </Pressable>
-        </Section>
-
-        <Section title="About">
-          <Pressable onPress={() => Alert.alert('Your data stays with you', 'Your books, stories and settings are stored only on this phone. Nothing is uploaded. If you remove the app, they are removed too.')}
-            style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: t.border }}>
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
+          <Pressable onPress={() => Alert.alert('Your data stays with you', 'Your books, stories and settings are stored only on this phone. Nothing is uploaded. If you remove the app, they are removed too.')}>
             <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Privacy</Text>
           </Pressable>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}>
-            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Version</Text>
-            <Text style={{ color: t.muted, fontSize: 15, fontFamily: F.reg }}>{APP_VERSION}</Text>
-          </View>
-        </Section>
+        </Card>
+
+        <View style={{ alignItems: 'center', marginTop: 28 }}>
+          <Image source={require('../../assets/brand/adaptive-foreground.png')} style={{ width: 56, height: 56 }} />
+          <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 4 }}>Story Verse · version {APP_VERSION}</Text>
+        </View>
       </ScrollView>
     </View>
   );

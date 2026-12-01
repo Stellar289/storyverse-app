@@ -17,7 +17,11 @@ const TESTS: [string, string][] = [
   ['Book cover picture', 'https://www.gutenberg.org/cache/epub/1342/pg1342.cover.medium.jpg'],
   ['Book file (EPUB)', 'https://www.gutenberg.org/ebooks/1342.epub.noimages'],
   ['Project Gutenberg site', 'https://www.gutenberg.org/'],
+  ['Mirror 1 (pglaf)', 'https://gutenberg.pglaf.org/1/3/4/1342/1342-0.txt'],
+  ['Mirror 2 (Waterloo)', 'https://mirror.csclub.uwaterloo.ca/gutenberg/1/3/4/1342/1342-0.txt'],
+  ['Mirror 3 (mirrorservice)', 'https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg/1/3/4/1342/1342-0.txt'],
   ['Open Library', 'https://openlibrary.org/search.json?q=pride&limit=1'],
+  ['Open Library covers', 'https://covers.openlibrary.org/b/id/240727-M.jpg'],
   ['Internet Archive', 'https://archive.org/'],
 ];
 

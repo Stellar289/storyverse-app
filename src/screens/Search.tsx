@@ -49,6 +49,9 @@ export default function Search({ route, navigation }: Props) {
   }, [topic]);
 
   useEffect(() => { if (topic) run(''); }, [topic, run]);
+  const startQuery = route.params?.query;
+  useEffect(() => { if (startQuery) submit(startQuery); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startQuery]);
 
   const submit = (q: string) => {
     const s = q.trim();

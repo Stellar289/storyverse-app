@@ -73,7 +73,7 @@ export default function Details({ route, navigation }: Props) {
         <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={{ alignSelf: 'flex-start' }}><BackIcon color={t.text} /></Pressable>
       </View>
       <View style={{ alignItems: 'center', marginTop: 6 }}>
-        <Cover title={shortTitle(book.title)} color={colorFor(book.id)} url={coverUrl(book)} w={150} h={220} radius={14} font={20} />
+        <Cover title={shortTitle(book.title)} author={authorName(book)} color={colorFor(book.id)} url={coverUrl(book)} w={150} h={220} radius={14} font={20} />
       </View>
       <View style={{ alignItems: 'center', marginTop: 14, paddingHorizontal: 20 }}>
         <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi, textAlign: 'center' }}>{shortTitle(book.title)}</Text>
