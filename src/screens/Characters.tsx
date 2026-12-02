@@ -32,7 +32,7 @@ export default function Characters({ route, navigation }: Props) {
   const needle = q.trim().toLowerCase();
   const shown = p.characters.filter((c) =>
     (filter === 'All' || c.kind === filter) &&
-    (!needle || `${c.name} ${c.role} ${c.trait} ${c.notes}`.toLowerCase().includes(needle)));
+    (!needle || `${c.name} ${c.role} ${c.trait} ${c.notes} ${c.relationships ?? ''} ${c.backstory ?? ''} ${c.secrets ?? ''}`.toLowerCase().includes(needle)));
   const count = (k: 'Main' | 'Supporting') => p.characters.filter((c) => c.kind === k).length;
   const cur = editing && editing !== 'new' ? editing : undefined;
 
@@ -89,13 +89,29 @@ export default function Characters({ route, navigation }: Props) {
           { key: 'name', label: 'Name' },
           { key: 'role', label: 'Role', placeholder: 'Cartographer, guide, rival…' },
           { key: 'kind', label: 'Importance', options: ['Main', 'Supporting'] },
-          { key: 'trait', label: 'Key trait or secret', placeholder: 'Fears being forgotten' },
+          { key: 'trait', label: 'Key trait', placeholder: 'Loyal, restless, funny…' },
+          { key: 'age', label: 'Age or relevant details' },
+          { key: 'appearance', label: 'Appearance', multiline: true },
+          { key: 'strengths', label: 'Strengths', multiline: true },
+          { key: 'weaknesses', label: 'Weaknesses', multiline: true },
+          { key: 'fears', label: 'Fears', multiline: true },
+          { key: 'motivations', label: 'Motivations', multiline: true },
+          { key: 'backstory', label: 'Backstory', multiline: true },
+          { key: 'relationships', label: 'Relationships', multiline: true, placeholder: 'Who they love, trust, fear or hate' },
+          { key: 'secrets', label: 'Secrets', multiline: true },
+          { key: 'arc', label: 'Character arc', multiline: true },
+          { key: 'appearances', label: 'Important appearances', multiline: true, placeholder: 'Chapters or scenes where they matter' },
           { key: 'notes', label: 'Notes', multiline: true },
         ]}
-        initial={cur ? { name: cur.name, role: cur.role, kind: cur.kind, trait: cur.trait, notes: cur.notes } : undefined}
+        initial={cur ? { name: cur.name, role: cur.role, kind: cur.kind, trait: cur.trait, notes: cur.notes, age: cur.age ?? '', appearance: cur.appearance ?? '', strengths: cur.strengths ?? '', weaknesses: cur.weaknesses ?? '', fears: cur.fears ?? '', motivations: cur.motivations ?? '', backstory: cur.backstory ?? '', relationships: cur.relationships ?? '', secrets: cur.secrets ?? '', arc: cur.arc ?? '', appearances: cur.appearances ?? '' } : undefined}
         onClose={() => setEditing(null)}
         onSave={(v) => {
-          const data = { name: v.name.trim(), role: v.role.trim(), kind: v.kind as Character['kind'], trait: v.trait.trim(), notes: v.notes.trim() };
+          const data = {
+            name: v.name.trim(), role: v.role.trim(), kind: v.kind as Character['kind'], trait: v.trait.trim(), notes: v.notes.trim(),
+            age: v.age.trim(), appearance: v.appearance.trim(), strengths: v.strengths.trim(), weaknesses: v.weaknesses.trim(), fears: v.fears.trim(),
+            motivations: v.motivations.trim(), backstory: v.backstory.trim(), relationships: v.relationships.trim(), secrets: v.secrets.trim(),
+            arc: v.arc.trim(), appearances: v.appearances.trim(),
+          };
           setEditing(null);
           commit({ ...p, characters: cur ? p.characters.map((c) => (c.id === cur.id ? { ...c, ...data } : c)) : [...p.characters, { id: uid(), ...data }] });
         }}

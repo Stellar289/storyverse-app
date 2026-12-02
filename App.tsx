@@ -18,6 +18,10 @@ import ConnectionTest from './src/screens/ConnectionTest';
 import Saved from './src/screens/Saved';
 import AiSetup from './src/screens/AiSetup';
 import About from './src/screens/About';
+import Plan from './src/screens/Plan';
+import IdeaToStory from './src/screens/IdeaToStory';
+import Assistant from './src/screens/Assistant';
+import ProjSearch from './src/screens/ProjSearch';
 import Onboarding from './src/screens/Onboarding';
 import { loadApp, saveApp } from './src/lib/settings';
 import Studio from './src/screens/Studio';
@@ -89,6 +93,10 @@ export default function App() {
         <Stack.Screen name="Saved" component={Saved as any} />
         <Stack.Screen name="AiSetup" component={AiSetup} />
         <Stack.Screen name="About" component={About} />
+        <Stack.Screen name="Plan" component={Plan} />
+        <Stack.Screen name="IdeaToStory" component={IdeaToStory} />
+        <Stack.Screen name="Assistant" component={Assistant} />
+        <Stack.Screen name="ProjSearch" component={ProjSearch} />
       </Stack.Navigator>
     </NavigationContainer>
   );

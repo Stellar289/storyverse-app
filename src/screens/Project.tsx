@@ -40,12 +40,7 @@ export default function ProjectScreen({ route, navigation }: Props) {
     else setNewCh(true);
   };
 
-  const tile = (n: number, label: string, go: () => void) => (
-    <Pressable key={label} onPress={go} style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 16, backgroundColor: t.card }}>
-      <Text style={{ color: t.text, fontSize: 20, fontFamily: F.semi }}>{n}</Text>
-      <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg }}>{label}</Text>
-    </Pressable>
-  );
+  const o = p.overview;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -75,10 +70,32 @@ export default function ProjectScreen({ route, navigation }: Props) {
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 12 }}>
-          {tile(p.characters.length, 'Characters', () => navigation.navigate('Characters', { pid }))}
-          {tile(p.places.length, 'Places', () => navigation.navigate('World', { pid }))}
-          {tile(p.notes.length, 'Notes', () => navigation.navigate('ProjNotes', { pid }))}
+        <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 20 }}>Story workspace</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20, marginTop: 10 }}>
+          {([
+            ['☰', 'Overview', o.premise ? 'Set' : 'Add', () => navigation.navigate('Plan', { pid, kind: 'overview' })],
+            ['☺', 'Characters', String(p.characters.length), () => navigation.navigate('Characters', { pid })],
+            ['⚑', 'World', String(p.places.length), () => navigation.navigate('World', { pid })],
+            ['⌁', 'Plot', String(p.plot.length), () => navigation.navigate('Plan', { pid, kind: 'plot' })],
+            ['◷', 'Timeline', String(p.timeline.length), () => navigation.navigate('Plan', { pid, kind: 'timeline' })],
+            ['⌕', 'Research', String(p.research.length), () => navigation.navigate('Plan', { pid, kind: 'research' })],
+            ['✎', 'Notes', String(p.notes.length), () => navigation.navigate('ProjNotes', { pid })],
+            ['♡', 'Saved', String(p.saved.length), () => navigation.navigate('Plan', { pid, kind: 'saved' })],
+          ] as [string, string, string, () => void][]).map(([icon, label, n, go]) => (
+            <Pressable key={label} onPress={go} style={{ width: '23%', flexGrow: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 18, backgroundColor: t.card }}>
+              <Text style={{ color: t.accent, fontSize: 20 }}>{icon}</Text>
+              <Text style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 6 }}>{label}</Text>
+              <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{n}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 10 }}>
+          <Pressable onPress={() => navigation.navigate('Assistant', { pid })} style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: t.card2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Text style={{ color: t.accent, fontSize: 17 }}>✦</Text><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Story Assistant</Text>
+          </Pressable>
+          <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: t.card2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Text style={{ color: t.accent, fontSize: 17 }}>⌕</Text><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Search story</Text>
+          </Pressable>
         </View>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginHorizontal: 20, marginTop: 20, marginBottom: 4 }}>

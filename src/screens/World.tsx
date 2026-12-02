@@ -9,8 +9,8 @@ import { RootParams } from '../navTypes';
 import { F, useTheme } from '../theme';
 
 type Props = NativeStackScreenProps<RootParams, 'World'>;
-const KINDS: Place['kind'][] = ['Locations', 'History', 'Rules', 'Cultures'];
-const SINGULAR: Record<Place['kind'], string> = { Locations: 'location', History: 'history entry', Rules: 'rule', Cultures: 'culture' };
+const KINDS: Place['kind'][] = ['Locations', 'History', 'Rules', 'Technology', 'Magic', 'Politics', 'Cultures'];
+const SINGULAR: Record<Place['kind'], string> = { Locations: 'location', History: 'history entry', Rules: 'world rule', Technology: 'technology', Magic: 'magic system', Politics: 'political entry', Cultures: 'culture' };
 
 export default function World({ route, navigation }: Props) {
   const { pid } = route.params;
@@ -71,11 +71,13 @@ export default function World({ route, navigation }: Props) {
           { key: 'name', label: 'Name' },
           { key: 'kind', label: 'Type', options: [...KINDS] },
           { key: 'desc', label: 'Description', multiline: true },
+          { key: 'connected', label: 'Connected characters', placeholder: 'Who is tied to this?' },
+          { key: 'reference', label: 'Reference link or note', placeholder: 'A picture link, map note or source' },
         ]}
-        initial={cur ? { name: cur.name, kind: cur.kind, desc: cur.desc } : { kind }}
+        initial={cur ? { name: cur.name, kind: cur.kind, desc: cur.desc, connected: cur.connected ?? '', reference: cur.reference ?? '' } : { kind }}
         onClose={() => setEditing(null)}
         onSave={(v) => {
-          const data = { name: v.name.trim(), kind: v.kind as Place['kind'], desc: v.desc.trim() };
+          const data = { name: v.name.trim(), kind: v.kind as Place['kind'], desc: v.desc.trim(), connected: v.connected.trim(), reference: v.reference.trim() };
           setEditing(null);
           setKind(data.kind);
           commit({ ...p, places: cur ? p.places.map((x) => (x.id === cur.id ? { ...x, ...data } : x)) : [...p.places, { id: uid(), ...data }] });

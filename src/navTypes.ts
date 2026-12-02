@@ -12,6 +12,10 @@ export type RootParams = {
   ProjNotes: { pid: string };
   Settings: undefined;
   ConnectionTest: undefined;
+  Plan: { pid: string; kind: 'overview' | 'plot' | 'timeline' | 'research' | 'saved' };
+  IdeaToStory: undefined;
+  Assistant: { pid: string };
+  ProjSearch: { pid: string };
   Saved: { tab?: 'Words' | 'Quotes' | 'Notes' | 'Favorites' } | undefined;
   AiSetup: undefined;
   About: undefined;

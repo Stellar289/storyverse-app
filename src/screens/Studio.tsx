@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import FormModal from '../components/FormModal';
+import Ring from '../components/Ring';
 import { loadApp } from '../lib/settings';
 import { Status, Summary, ago, createProject, getDaily, listProjects } from '../lib/studio';
 import { F, useTheme } from '../theme';
@@ -28,69 +29,108 @@ export default function Studio() {
   const items: CarouselItem[] = list.map((p) => ({
     id: p.id, title: p.title, tag: p.status, rating: `${p.words.toLocaleString()} words`,
     meta: `${p.chapters} chapter${p.chapters === 1 ? '' : 's'} · ${ago(p.updatedAt)}`, color: p.color,
+    progress: Math.min(1, p.words / Math.max(1, p.goal)),
   }));
 
-  const latest = (screen: string) => {
-    if (!list.length) {
-      Alert.alert('Start a story first', 'Create a story project, then you can add chapters, characters and places.');
-      setForm(true);
-      return;
-    }
-    nav.navigate(screen, { pid: list[0].id });
+  const latest = (screen: string, extra: object = {}) => {
+    if (!list.length) { setForm(true); return; }
+    nav.navigate(screen, { pid: list[0].id, ...extra });
   };
 
-  const tiles: [string, string, () => void][] = [
-    ['✎', 'Manuscript', () => latest('Project')],
-    ['☆', 'Idea to Story', () => Alert.alert('Coming soon', 'Idea to Story will arrive in a later update.')],
-    ['☺', 'Characters', () => latest('Characters')],
-    ['⚑', 'World', () => latest('World')],
+  const total = list.reduce((n, p) => n + p.words, 0);
+  const pct = Math.min(1, daily / Math.max(1, goal));
+  const tools: [string, string, string, string, () => void][] = [
+    ['✎', 'Manuscript', 'Write chapters and scenes', '#B4452F', () => latest('Project')],
+    ['☆', 'Idea to Story', 'Turn a spark into a plan', '#6B3A82', () => nav.navigate('IdeaToStory')],
+    ['☺', 'Characters', 'Full profiles', '#2E5AA8', () => latest('Characters')],
+    ['⚑', 'World', 'Places, rules, magic', '#1F6F6B', () => latest('World')],
+    ['⌁', 'Plot', 'Structure and turning points', '#A8742E', () => latest('Plan', { kind: 'plot' })],
+    ['✦', 'Assistant', 'Project-only helper', '#8A2F4B', () => latest('Assistant')],
   ];
-
-  const pct = Math.min(1, daily / goal);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: 24 }}>
-        <View style={{ paddingHorizontal: 20 }}>
-          <Text style={{ color: t.text, fontSize: 30, fontFamily: F.semi }}>Studio</Text>
-          <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg, marginTop: 4 }}>Write, plan and organize your stories.</Text>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+        <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 30, fontFamily: F.semi }}>Studio</Text>
+            <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg, marginTop: 2 }}>Your private story workshop.</Text>
+          </View>
+          {list.length > 0 && (
+            <Pressable onPress={() => latest('ProjSearch')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: t.text, fontSize: 18 }}>⌕</Text>
+            </Pressable>
+          )}
         </View>
 
+        {/* Today */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 20, marginTop: 18, padding: 16, borderRadius: 24, backgroundColor: t.card, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: t.accent, opacity: 0.08, right: -50, top: -70 }} />
+          <Ring progress={pct} color={t.accent} track={t.border}>
+            <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{daily}</Text>
+            <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>words</Text>
+          </Ring>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontFamily: F.semi }}>{pct >= 1 ? 'Goal reached today' : "Today's writing"}</Text>
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 3 }}>
+              {pct >= 1 ? 'Beautiful work.' : `${Math.max(0, goal - daily)} more words to reach ${goal}`}
+            </Text>
+            <Text style={{ color: t.link, fontSize: 12, fontFamily: F.med, marginTop: 8 }}>{list.length} stor{list.length === 1 ? 'y' : 'ies'} · {total.toLocaleString()} words in all</Text>
+          </View>
+        </View>
+
+        {/* Projects, in the carousel */}
+        <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi, marginHorizontal: 20, marginTop: 24 }}>Your stories</Text>
         {items.length > 0 ? (
           <FocusCarousel items={items} itemWidth={176} itemHeight={236} onPress={(i) => nav.navigate('Project', { pid: i.id })} />
         ) : (
-          <View style={{ margin: 20, padding: 20, borderRadius: 18, backgroundColor: t.card, alignItems: 'center' }}>
-            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>No stories yet.</Text>
-            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 6, textAlign: 'center' }}>Tap "New story project" to begin writing.</Text>
-          </View>
+          <Pressable onPress={() => setForm(true)} style={{ margin: 20, padding: 26, borderRadius: 24, backgroundColor: t.card2, alignItems: 'center', overflow: 'hidden' }}>
+            <View style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: t.accent, opacity: 0.12, right: -60, top: -90 }} />
+            <Text style={{ fontSize: 34 }}>✍</Text>
+            <Text style={{ color: t.text, fontSize: 18, fontFamily: F.serifMed, marginTop: 8 }}>Your first story starts here</Text>
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 6, textAlign: 'center' }}>Everything about a story stays inside its own workspace.</Text>
+          </Pressable>
         )}
 
-        <View style={{ marginHorizontal: 20, padding: 16, borderRadius: 18, backgroundColor: t.card }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: t.text, fontSize: 14, fontFamily: F.reg }}>Today's writing goal</Text>
-            <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg }}>{daily} of {goal} words</Text>
-          </View>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: t.border, marginTop: 10 }}>
-            <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.accent }} />
-          </View>
-        </View>
-
-        <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 18, marginBottom: 10 }}>Build your story</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 }}>
-          {tiles.map(([icon, name, go]) => (
-            <Pressable key={name} onPress={go} style={{ width: '47.5%', height: 64, borderRadius: 16, backgroundColor: t.card, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: t.accent, fontSize: 16 }}>{icon}</Text>
+        {/* Tools */}
+        <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi, marginHorizontal: 20, marginTop: items.length ? 0 : 6 }}>Build your story</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20, marginTop: 12 }}>
+          {tools.map(([icon, name, sub, color, go]) => (
+            <Pressable key={name} onPress={go} style={{ width: '47.5%', borderRadius: 20, backgroundColor: t.card, padding: 14, overflow: 'hidden' }}>
+              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#fff', fontSize: 19 }}>{icon}</Text>
               </View>
-              <Text style={{ color: t.text, fontSize: 14, fontFamily: F.med }}>{name}</Text>
+              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi, marginTop: 10 }}>{name}</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text>
             </Pressable>
           ))}
         </View>
 
-        <Pressable onPress={() => setForm(true)} style={{ marginHorizontal: 20, marginTop: 20, height: 54, borderRadius: 16, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: t.accentText, fontSize: 16, fontFamily: F.semi }}>New story project</Text>
-        </Pressable>
+        {/* All stories list */}
+        {list.length > 0 && (
+          <>
+            <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi, marginHorizontal: 20, marginTop: 26 }}>All projects</Text>
+            {list.map((p) => (
+              <Pressable key={p.id} onPress={() => nav.navigate('Project', { pid: p.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginTop: 10, padding: 14, borderRadius: 20, backgroundColor: t.card }}>
+                <View style={{ width: 8, alignSelf: 'stretch', borderRadius: 4, backgroundColor: p.color }} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{p.title}</Text>
+                  <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{p.genre} · {p.status} · {p.words.toLocaleString()} words · {ago(p.updatedAt)}</Text>
+                  <View style={{ height: 4, borderRadius: 2, backgroundColor: t.border, marginTop: 8 }}>
+                    <View style={{ width: `${Math.min(100, (p.words / Math.max(1, p.goal)) * 100)}%`, height: 4, borderRadius: 2, backgroundColor: t.accent }} />
+                  </View>
+                </View>
+                <Text style={{ color: t.muted, fontSize: 20 }}>›</Text>
+              </Pressable>
+            ))}
+          </>
+        )}
       </ScrollView>
+
+      <Pressable onPress={() => setForm(true)} style={{ position: 'absolute', right: 20, bottom: 24, height: 56, paddingHorizontal: 24, borderRadius: 28, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
+        <Text style={{ color: t.accentText, fontSize: 20 }}>+</Text>
+        <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi }}>New story</Text>
+      </Pressable>
 
       <FormModal
         visible={form}

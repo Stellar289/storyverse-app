@@ -6,9 +6,20 @@ export type Status = 'Idea' | 'Outline' | 'Draft';
 export type ChapterStatus = 'Planned' | 'Writing' | 'Done';
 
 export type SChapter = { id: string; title: string; text: string; status: ChapterStatus };
-export type Character = { id: string; name: string; role: string; kind: 'Main' | 'Supporting'; trait: string; notes: string };
-export type Place = { id: string; name: string; kind: 'Locations' | 'History' | 'Rules' | 'Cultures'; desc: string };
+export type Character = {
+  id: string; name: string; role: string; kind: 'Main' | 'Supporting'; trait: string; notes: string;
+  age?: string; appearance?: string; strengths?: string; weaknesses?: string; fears?: string; motivations?: string;
+  backstory?: string; relationships?: string; secrets?: string; arc?: string; appearances?: string;
+};
+export type PlaceKind = 'Locations' | 'History' | 'Rules' | 'Technology' | 'Magic' | 'Politics' | 'Cultures';
+export type Place = { id: string; name: string; kind: PlaceKind; desc: string; connected?: string; reference?: string };
 export type SNote = { id: string; text: string; createdAt: number };
+export type Overview = { logline: string; premise: string; themes: string; conflict: string; stakes: string; tone: string; ending: string };
+export type Beat = { id: string; title: string; desc: string; act: 'Act 1' | 'Act 2' | 'Act 3'; done: boolean };
+export type TEvent = { id: string; when: string; title: string; desc: string };
+export type RefItem = { id: string; title: string; link: string; note: string };
+export type Saved = { id: string; text: string; source: string; createdAt: number };
+export const emptyOverview: Overview = { logline: '', premise: '', themes: '', conflict: '', stakes: '', tone: '', ending: '' };
 
 export type Project = {
   id: string;
@@ -24,6 +35,11 @@ export type Project = {
   places: Place[];
   notes: SNote[];
   dismissed: string[]; // names the writer said "Not now" to
+  overview: Overview;
+  plot: Beat[];
+  timeline: TEvent[];
+  research: RefItem[];
+  saved: Saved[]; // suggestions the writer chose to keep
 };
 
 export type Summary = {
@@ -67,6 +83,11 @@ export async function loadProject(id: string): Promise<Project | null> {
   try {
     const p = JSON.parse(await FileSystem.readAsStringAsync(fileFor(id))) as Project;
     p.dismissed = p.dismissed ?? [];
+    p.overview = { ...emptyOverview, ...(p.overview ?? {}) };
+    p.plot = p.plot ?? [];
+    p.timeline = p.timeline ?? [];
+    p.research = p.research ?? [];
+    p.saved = p.saved ?? [];
     return p;
   } catch {
     return null;
@@ -88,6 +109,7 @@ export async function createProject(title: string, genre: string, status: Status
     goal: 60000, createdAt: Date.now(), updatedAt: Date.now(),
     chapters: [{ id: uid(), title: 'Chapter 1', text: '', status: 'Writing' }],
     characters: [], places: [], notes: [], dismissed: [],
+    overview: { ...emptyOverview }, plot: [], timeline: [], research: [], saved: [],
   };
   await saveProject(p);
   return p;

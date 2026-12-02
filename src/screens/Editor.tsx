@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
@@ -144,7 +144,7 @@ export default function Editor({ route, navigation }: Props) {
           <Text numberOfLines={1} style={{ color: t.text, fontSize: 14, fontFamily: F.med }}>Chapter {idx + 1} · {title}</Text>
           <Text style={{ color: t.link, fontSize: 12, fontFamily: F.reg }}>{status}</Text>
         </View>
-        <View style={{ width: 24 }} />
+        <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} hitSlop={12}><Text style={{ color: t.text, fontSize: 18 }}>⌕</Text></Pressable>
       </View>
 
       {ready && (
@@ -181,7 +181,8 @@ export default function Editor({ route, navigation }: Props) {
         {tool('↶', 'Undo', undo, !canUndo)}
         {tool('↷', 'Redo', redo, !canRedo)}
         {tool('✎', 'Notes', () => navigation.navigate('ProjNotes', { pid }))}
-        {tool('✦', 'Assistant', () => Alert.alert('Coming soon', 'The Story Assistant will arrive in a later update.'))}
+        {tool('✦', 'Assistant', () => navigation.navigate('Assistant', { pid }))}
+        {tool('⁂', 'Scene', () => onChange(textRef.current + (textRef.current.endsWith('\n') ? '' : '\n') + '\n* * *\n\n'))}
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi }}>{words.toLocaleString()}</Text>
           <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>words · today {goalPct}%</Text>
