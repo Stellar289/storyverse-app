@@ -19,6 +19,7 @@ const haveBook = new Set(mirror.books);
 fs.mkdirSync('out', { recursive: true });
 const UA = { 'User-Agent': 'StoryVerse content mirror (+https://github.com/' + repo + ')' };
 
+let logged = 0;
 async function get(url, tries = 2) {
   for (let i = 0; i < tries; i++) {
     try {
@@ -27,8 +28,9 @@ async function get(url, tries = 2) {
       const res = await fetch(url, { headers: UA, signal: ctl.signal, redirect: 'follow' });
       clearTimeout(timer);
       if (res.ok) return Buffer.from(await res.arrayBuffer());
+      if (logged++ < 12) console.log(`HTTP ${res.status} for ${url}`);
       if (res.status === 404) return null;
-    } catch { /* retry */ }
+    } catch (e) { if (logged++ < 12) console.log(`ERR ${e.message} for ${url}`); }
     await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
   }
   return null;
@@ -37,9 +39,13 @@ async function get(url, tries = 2) {
 const isJpeg = (b) => b && b.length > 2000 && b[0] === 0xff && b[1] === 0xd8;
 const isZip = (b) => b && b.length > 5000 && b[0] === 0x50 && b[1] === 0x4b;
 
+let coverFails = 0, coverOk = 0;
 async function cover(id) {
-  const b = await get(`https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg`);
-  if (!isJpeg(b)) return false;
+  if (coverFails > 60 && coverOk === 0) return false; // the source refuses covers, stop wasting time
+  let b = await get(`https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg`, 1);
+  if (!isJpeg(b)) b = await get(`https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.small.jpg`, 1);
+  if (!isJpeg(b)) { coverFails++; return false; }
+  coverOk++;
   fs.writeFileSync(`out/c${id}.jpg`, b);
   haveCover.add(id);
   return true;
