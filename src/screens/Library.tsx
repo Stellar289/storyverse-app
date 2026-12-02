@@ -1,18 +1,21 @@
-import React, { useCallback, useState } from 'react';
-import {
-  ActivityIndicator, Alert, Pressable, ScrollView, Text, View,
-} from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import Cover from '../components/Cover';
-import { Book, addBook, deleteBook, getReadingMinutes, loadBooks } from '../lib/store';
+import { SearchIcon } from '../components/Icons';
+import {
+  Book, CATEGORIES, Category, addBook, deleteBook, getReadingMinutes, loadBooks, loadCollections, saveCollections, updateBook,
+} from '../lib/store';
 import { makeBook, parseFile } from '../lib/importer';
 import { F, useTheme } from '../theme';
 
-const FILTERS = ['All', 'Novels', 'Comics', 'Downloads', 'History'] as const;
-type Filter = (typeof FILTERS)[number];
+const BASE = ['All', 'Favorites', 'Saved for later', 'Novels', 'Short stories', 'Poetry', 'Comics', 'Novellas', 'Documents'] as const;
+const CAT_OF: Record<string, Category> = { Novels: 'Novel', 'Short stories': 'Short story', Poetry: 'Poetry', Comics: 'Comic', Novellas: 'Novella', Documents: 'Document' };
+const SORTS = ['Recent', 'Title', 'Author', 'Progress'] as const;
+type Sort = (typeof SORTS)[number];
 const WPM = 230;
 
 const progressOf = (b: Book) => (b.chapterCount ? (b.chapter + b.scroll) / b.chapterCount : 0);
@@ -22,19 +25,28 @@ export default function Library() {
   const nav = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [books, setBooks] = useState<Book[]>([]);
+  const [colls, setColls] = useState<string[]>([]);
   const [minutes, setMinutes] = useState(0);
-  const [filter, setFilter] = useState<Filter>('All');
+  const [shelf, setShelf] = useState<string>('All');
+  const [sort, setSort] = useState<Sort>('Recent');
+  const [grid, setGrid] = useState(true);
+  const [q, setQ] = useState('');
+  const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState<Book | null>(null);
+  const [newColl, setNewColl] = useState('');
+  const [collModal, setCollModal] = useState(false);
 
   const reload = useCallback(async () => {
-    setBooks(await loadBooks());
-    setMinutes(await getReadingMinutes());
+    const [b, c, m] = await Promise.all([loadBooks(), loadCollections(), getReadingMinutes()]);
+    setBooks(b); setColls(c); setMinutes(m);
+    setMenu((cur) => (cur ? b.find((x) => x.id === cur.id) ?? null : null));
   }, []);
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   const importBook = async () => {
     try {
-      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
+      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
       if (res.canceled || !res.assets?.length) return;
       const file = res.assets[0];
       setBusy(true);
@@ -48,122 +60,246 @@ export default function Library() {
     }
   };
 
+  const patch = async (b: Book, p: Partial<Book>) => { await updateBook(b.id, p); reload(); };
   const confirmDelete = (b: Book) =>
     Alert.alert('Remove book?', `"${b.title}" will be removed from this phone.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: async () => { await deleteBook(b.id); reload(); } },
+      { text: 'Remove', style: 'destructive', onPress: async () => { setMenu(null); await deleteBook(b.id); reload(); } },
     ]);
-
   const open = (id: string) => nav.navigate('Reader', { id });
 
-  const recent = books.filter((b) => b.lastReadAt).sort((a, b) => b.lastReadAt! - a.lastReadAt!);
+  const addCollection = async () => {
+    const n = newColl.trim();
+    if (!n || colls.includes(n)) { setCollModal(false); return; }
+    const next = [...colls, n];
+    await saveCollections(next);
+    setColls(next); setNewColl(''); setCollModal(false); setShelf(n);
+  };
+  const removeCollection = (n: string) =>
+    Alert.alert('Delete collection?', `"${n}" will be deleted. The books stay in your library.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete', style: 'destructive', onPress: async () => {
+          const next = colls.filter((c) => c !== n);
+          await saveCollections(next);
+          for (const b of books.filter((x) => x.collections?.includes(n))) await updateBook(b.id, { collections: (b.collections ?? []).filter((c) => c !== n) });
+          setShelf('All'); reload();
+        },
+      },
+    ]);
+
+  const recent = books.filter((b) => b.lastReadAt && !b.finished).sort((a, b) => b.lastReadAt! - a.lastReadAt!);
   const carousel: CarouselItem[] = recent.map((b) => ({
-    id: b.id,
-    title: b.title,
+    id: b.id, title: b.title,
     meta: `Ch. ${b.chapter + 1} · ${Math.max(1, Math.round((b.words * (1 - progressOf(b))) / WPM))} min left`,
-    progress: progressOf(b),
-    color: b.color,
-    image: b.coverUrl,
+    progress: progressOf(b), color: b.color, image: b.coverUrl,
   }));
 
-  let shown = books;
-  if (filter === 'Comics') shown = [];
-  if (filter === 'History') shown = recent;
+  const shown = useMemo(() => {
+    let l = books;
+    if (shelf === 'Favorites') l = l.filter((b) => b.favorite);
+    else if (shelf === 'Saved for later') l = l.filter((b) => b.later);
+    else if (CAT_OF[shelf]) l = l.filter((b) => (b.category ?? 'Novel') === CAT_OF[shelf]);
+    else if (colls.includes(shelf)) l = l.filter((b) => b.collections?.includes(shelf));
+    const s = q.trim().toLowerCase();
+    if (s) l = l.filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(s));
+    const copy = [...l];
+    if (sort === 'Title') copy.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sort === 'Author') copy.sort((a, b) => a.author.localeCompare(b.author));
+    else if (sort === 'Progress') copy.sort((a, b) => progressOf(b) - progressOf(a));
+    else copy.sort((a, b) => (b.lastReadAt ?? b.addedAt) - (a.lastReadAt ?? a.addedAt));
+    return copy;
+  }, [books, shelf, sort, q, colls]);
 
   const finished = books.filter((b) => b.finished).length;
   const hours = minutes >= 60 ? `${(minutes / 60).toFixed(1)}h` : `${Math.round(minutes)}m`;
+  const shelves = [...BASE, ...colls];
+  const count = (s: string) =>
+    s === 'All' ? books.length : s === 'Favorites' ? books.filter((b) => b.favorite).length : s === 'Saved for later' ? books.filter((b) => b.later).length
+      : CAT_OF[s] ? books.filter((b) => (b.category ?? 'Novel') === CAT_OF[s]).length : books.filter((b) => b.collections?.includes(s)).length;
 
-  const pill = (b: Book) =>
-    b.finished ? 'Finished' : b.lastReadAt ? 'Reading' : 'Saved';
+  const status = (b: Book) => (b.finished ? 'Finished' : b.lastReadAt ? `${Math.round(progressOf(b) * 100)}%` : 'New');
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
-          <Text style={{ color: t.text, fontSize: 20, fontFamily: F.semi }}>
-            Story <Text style={{ color: t.link }}>Verse</Text>
-          </Text>
-          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: t.card2, borderWidth: 2, borderColor: t.link }} />
+          <Text style={{ color: t.text, fontSize: 30, fontFamily: F.semi }}>Library</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Pressable onPress={() => { setSearching((s) => !s); setQ(''); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
+              <SearchIcon color={t.text} size={20} />
+            </Pressable>
+            <Pressable onPress={() => nav.navigate('Saved')} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: t.text, fontSize: 13, fontFamily: F.med }}>Saved</Text>
+            </Pressable>
+            <Pressable onPress={importBook} disabled={busy} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+              {busy ? <ActivityIndicator color={t.accentText} /> : <Text style={{ color: t.accentText, fontSize: 13, fontFamily: F.semi }}>+ Import</Text>}
+            </Pressable>
+          </View>
         </View>
-        <Text style={{ color: t.text, fontSize: 30, fontFamily: F.semi, marginHorizontal: 20, marginTop: 16 }}>Library</Text>
-        <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg, marginHorizontal: 20, marginTop: 4 }}>
-          Your reading collection, all in one place.
-        </Text>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingTop: 14 }}>
-          {FILTERS.map((f) => {
-            const on = f === filter;
-            return (
-              <Pressable key={f} onPress={() => setFilter(f)}
-                style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? t.accent : t.card2 }}>
-                <Text style={{ fontSize: 13, fontFamily: on ? F.semi : F.reg, color: on ? t.accentText : t.text }}>{f}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        {searching && (
+          <TextInput autoFocus value={q} onChangeText={setQ} placeholder="Search your library" placeholderTextColor={t.muted}
+            style={{ marginHorizontal: 20, marginTop: 12, height: 44, borderRadius: 22, backgroundColor: t.card2, color: t.text, paddingHorizontal: 18, fontFamily: F.reg }} />
+        )}
 
-        <View style={{ flexDirection: 'row', marginHorizontal: 20, marginTop: 14, paddingVertical: 14, borderRadius: 18, backgroundColor: t.card }}>
-          {[[String(books.length), 'Saved'], [hours, 'Reading time'], [String(finished), 'Finished']].map(([v, l]) => (
+        <View style={{ flexDirection: 'row', marginHorizontal: 20, marginTop: 16, paddingVertical: 16, borderRadius: 20, backgroundColor: t.card }}>
+          {[[String(books.length), 'Books'], [hours, 'Reading time'], [String(finished), 'Finished']].map(([v, l]) => (
             <View key={l} style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{v}</Text>
+              <Text style={{ color: t.text, fontSize: 20, fontFamily: F.semi }}>{v}</Text>
               <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{l}</Text>
             </View>
           ))}
         </View>
 
-        {carousel.length > 0 && filter !== 'Comics' && (
+        {carousel.length > 0 && !q && (
           <>
-            <View style={{ marginHorizontal: 20, marginTop: 20 }}>
-              <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>Continue Reading</Text>
-            </View>
+            <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 20 }}>Continue Reading</Text>
             <FocusCarousel items={carousel} itemWidth={124} itemHeight={176} onPress={(i) => open(i.id)} />
           </>
         )}
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 20, marginTop: 12, marginBottom: 10 }}>
-          <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>My Library</Text>
-          <Pressable onPress={importBook} disabled={busy}
-            style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 14, backgroundColor: t.accent }}>
-            {busy ? <ActivityIndicator color={t.accentText} /> :
-              <Text style={{ color: t.accentText, fontSize: 13, fontFamily: F.semi }}>+ Import</Text>}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingTop: 8 }}>
+          {shelves.map((f) => {
+            const on = f === shelf;
+            return (
+              <Pressable key={f} onPress={() => setShelf(f)} onLongPress={() => colls.includes(f) && removeCollection(f)}
+                style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? t.accent : t.card2, flexDirection: 'row', gap: 6 }}>
+                <Text style={{ fontSize: 13, fontFamily: on ? F.semi : F.reg, color: on ? t.accentText : t.text }}>{f}</Text>
+                <Text style={{ fontSize: 12, fontFamily: F.reg, color: on ? t.accentText : t.muted }}>{count(f)}</Text>
+              </Pressable>
+            );
+          })}
+          <Pressable onPress={() => setCollModal(true)} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: t.muted }}>
+            <Text style={{ fontSize: 13, fontFamily: F.med, color: t.muted }}>+ Collection</Text>
+          </Pressable>
+        </ScrollView>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 20, marginTop: 16, marginBottom: 10 }}>
+          <Pressable onPress={() => setSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length])}>
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.med }}>Sort: <Text style={{ color: t.link }}>{sort}</Text></Text>
+          </Pressable>
+          <Pressable onPress={() => setGrid(!grid)}>
+            <Text style={{ color: t.link, fontSize: 13, fontFamily: F.med }}>{grid ? 'Show as list' : 'Show as grid'}</Text>
           </Pressable>
         </View>
 
-        {shown.length === 0 && (
-          <View style={{ marginHorizontal: 20, padding: 20, borderRadius: 18, backgroundColor: t.card, alignItems: 'center' }}>
+        {shown.length === 0 ? (
+          <View style={{ marginHorizontal: 20, padding: 24, borderRadius: 20, backgroundColor: t.card, alignItems: 'center' }}>
             <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med, textAlign: 'center' }}>
-              {filter === 'Comics' ? 'Comic reading is coming soon.' : filter === 'History' ? 'Books you open will show up here.' : 'No books yet.'}
+              {shelf === 'Comics' ? 'Comic reading is coming soon.' : books.length ? 'Nothing on this shelf yet.' : 'Your library is empty.'}
             </Text>
-            {filter !== 'Comics' && filter !== 'History' && (
-              <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, textAlign: 'center', marginTop: 6 }}>
-                Tap Import to add an EPUB or TXT file from your phone.
-              </Text>
-            )}
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, textAlign: 'center', marginTop: 6 }}>
+              {books.length ? 'Press and hold a book anywhere to move it onto a shelf.' : 'Import EPUB, TXT, HTML or Markdown files, or find free books in Explore.'}
+            </Text>
+          </View>
+        ) : grid ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14 }}>
+            {shown.map((b) => (
+              <Pressable key={b.id} onPress={() => open(b.id)} onLongPress={() => setMenu(b)} style={{ width: '33.33%', padding: 6 }}>
+                <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={104} h={152} />
+                <Text numberOfLines={2} style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 6 }}>{b.title}</Text>
+                <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{b.favorite ? '♥ ' : ''}{status(b)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          shown.map((b) => (
+            <Pressable key={b.id} onPress={() => open(b.id)} onLongPress={() => setMenu(b)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, height: 74 }}>
+              <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={46} h={62} />
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{b.favorite ? '♥ ' : ''}{b.title}</Text>
+                <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>{b.author} · {b.category ?? 'Novel'}</Text>
+                <View style={{ height: 3, borderRadius: 2, backgroundColor: t.card2, marginTop: 7 }}>
+                  <View style={{ width: `${Math.round(progressOf(b) * 100)}%`, height: 3, borderRadius: 2, backgroundColor: t.accent }} />
+                </View>
+              </View>
+              <Text style={{ color: t.link, fontSize: 12, fontFamily: F.med }}>{status(b)}</Text>
+            </Pressable>
+          ))
+        )}
+        {shown.length > 0 && <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg, textAlign: 'center', marginTop: 12 }}>Press and hold a book for more options.</Text>}
+      </ScrollView>
+
+      {/* Book options */}
+      <Modal visible={!!menu} transparent animationType="slide" onRequestClose={() => setMenu(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={() => setMenu(null)} />
+        {menu && (
+          <View style={{ backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: insets.bottom + 20, maxHeight: '80%' }}>
+            <ScrollView>
+              <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+                <Cover title={menu.title} author={menu.author} color={menu.color} url={menu.coverUrl} w={52} h={74} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={2} style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>{menu.title}</Text>
+                  <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 2 }}>{menu.author}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+                <Action t={t} label={menu.favorite ? '♥ Favorited' : '♡ Favorite'} on={!!menu.favorite} onPress={() => patch(menu, { favorite: !menu.favorite })} />
+                <Action t={t} label={menu.later ? '✓ Saved for later' : 'Save for later'} on={!!menu.later} onPress={() => patch(menu, { later: !menu.later })} />
+              </View>
+              <Text style={sec(t)}>SHELF</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {CATEGORIES.map((c) => {
+                  const on = (menu.category ?? 'Novel') === c;
+                  return (
+                    <Pressable key={c} onPress={() => patch(menu, { category: c })} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: on ? t.accent : t.card2 }}>
+                      <Text style={{ color: on ? t.accentText : t.text, fontFamily: F.med, fontSize: 13 }}>{c}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={sec(t)}>COLLECTIONS</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {colls.map((c) => {
+                  const on = !!menu.collections?.includes(c);
+                  return (
+                    <Pressable key={c} onPress={() => patch(menu, { collections: on ? (menu.collections ?? []).filter((x) => x !== c) : [...(menu.collections ?? []), c] })}
+                      style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: on ? t.accent : t.card2 }}>
+                      <Text style={{ color: on ? t.accentText : t.text, fontFamily: F.med, fontSize: 13 }}>{on ? '✓ ' : ''}{c}</Text>
+                    </Pressable>
+                  );
+                })}
+                <Pressable onPress={() => { setMenu(null); setCollModal(true); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: t.muted }}>
+                  <Text style={{ color: t.muted, fontFamily: F.med, fontSize: 13 }}>+ New</Text>
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 22 }}>
+                <Pressable onPress={() => { const id = menu.id; setMenu(null); open(id); }} style={{ flex: 1, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: t.accentText, fontFamily: F.semi }}>Read</Text>
+                </Pressable>
+                <Pressable onPress={() => confirmDelete(menu)} style={{ flex: 1, height: 46, borderRadius: 23, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#E5604D', fontFamily: F.semi }}>Remove</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
         )}
+      </Modal>
 
-        {shown.map((b) => (
-          <Pressable key={b.id} onPress={() => open(b.id)} onLongPress={() => confirmDelete(b)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, height: 68 }}>
-            <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={46} h={60} />
-            <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{b.title}</Text>
-              <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>
-                {b.author} · {b.chapterCount} chapters
-              </Text>
-            </View>
-            <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pill(b) === 'Reading' ? t.accent : t.card2 }}>
-              <Text style={{ fontSize: 12, fontFamily: F.med, color: pill(b) === 'Reading' ? t.accentText : t.link }}>{pill(b)}</Text>
-            </View>
+      <Modal visible={collModal} transparent animationType="fade" onRequestClose={() => setCollModal(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 28 }} onPress={() => setCollModal(false)}>
+          <Pressable style={{ backgroundColor: t.card, borderRadius: 22, padding: 20 }}>
+            <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>New collection</Text>
+            <TextInput autoFocus value={newColl} onChangeText={setNewColl} placeholder="For example: Summer reads" placeholderTextColor={t.muted} maxLength={30}
+              style={{ marginTop: 14, height: 46, borderRadius: 14, backgroundColor: t.card2, color: t.text, paddingHorizontal: 14, fontFamily: F.reg }} />
+            <Pressable onPress={addCollection} style={{ marginTop: 14, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: t.accentText, fontFamily: F.semi }}>Create</Text>
+            </Pressable>
           </Pressable>
-        ))}
-        {shown.length > 0 && (
-          <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg, textAlign: 'center', marginTop: 8 }}>
-            Press and hold a book to remove it.
-          </Text>
-        )}
-      </ScrollView>
+        </Pressable>
+      </Modal>
     </View>
+  );
+}
+
+const sec = (t: { muted: string }) => ({ color: t.muted, fontSize: 11, letterSpacing: 1, fontFamily: F.semi, marginTop: 20, marginBottom: 10 }) as const;
+
+function Action({ t, label, on, onPress }: { t: ReturnType<typeof useTheme>; label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: on ? t.accent : t.card2, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: on ? t.accentText : t.text, fontFamily: F.med, fontSize: 13 }}>{label}</Text>
+    </Pressable>
   );
 }

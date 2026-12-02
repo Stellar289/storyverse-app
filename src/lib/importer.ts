@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system';
 import JSZip from 'jszip';
-import { Book, Chapter } from './store';
+import { Book, Chapter, guessCategory } from './store';
 import { coverColors } from '../theme';
 
 export type Parsed = { title: string; author: string; chapters: Chapter[] };
@@ -134,6 +134,49 @@ async function parseEpub(uri: string, fileTitle: string): Promise<Parsed> {
   return { title, author, chapters };
 }
 
+// ---------- HTML and Markdown ----------
+
+function parseHtmlFile(raw: string, fileTitle: string): Parsed {
+  const title = clean(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw)?.[1] ?? '') || fileTitle;
+  const author = attr(/<meta\b[^>]*name=["']author["'][^>]*>/i.exec(raw)?.[0] ?? '', 'content') || 'Unknown author';
+  const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(raw)?.[1] ?? raw;
+  const parts = body.split(/(?=<h[12][ >])/i);
+  const chapters: Chapter[] = [];
+  for (const part of parts) {
+    const ch = htmlToChapter(part);
+    if (!ch.paras.length) continue;
+    chapters.push({ title: ch.title || `Part ${chapters.length + 1}`, paras: ch.paras });
+  }
+  if (!chapters.length) throw new Error('This file has no readable text.');
+  return { title, author, chapters };
+}
+
+function parseMarkdown(raw: string, fileTitle: string): Parsed {
+  const text = raw.replace(/\r\n?/g, '\n').replace(/^---[\s\S]*?\n---\n/, '');
+  const lines = text.split('\n');
+  const chapters: Chapter[] = [];
+  let title = fileTitle;
+  let cur: { title: string; lines: string[] } = { title: '', lines: [] };
+  const flush = () => {
+    const paras = paragraphs(cur.lines.join('\n').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|\*|_|`)/g, '').replace(/^>\s?/gm, ''));
+    if (paras.length) chapters.push({ title: cur.title || `Part ${chapters.length + 1}`, paras });
+  };
+  let firstH1 = true;
+  for (const line of lines) {
+    const h = /^(#{1,2})\s+(.+)$/.exec(line);
+    if (h) {
+      if (h[1] === '#' && firstH1 && !cur.lines.join('').trim()) { title = h[2].trim(); firstH1 = false; cur = { title: '', lines: [] }; continue; }
+      flush();
+      cur = { title: h[2].trim(), lines: [] };
+    } else {
+      cur.lines.push(line.replace(/^#{3,6}\s+/, ''));
+    }
+  }
+  flush();
+  if (!chapters.length) throw new Error('This file has no readable text.');
+  return { title, author: 'Unknown author', chapters };
+}
+
 // ---------- entry point ----------
 
 export async function parseFile(uri: string, name: string): Promise<Parsed> {
@@ -144,7 +187,17 @@ export async function parseFile(uri: string, name: string): Promise<Parsed> {
     const raw = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
     return parseTxt(raw, fileTitle);
   }
-  throw new Error('Only EPUB and TXT files can be imported for now.');
+  if (/\.(html?|xhtml)$/.test(lower)) {
+    const raw = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
+    return parseHtmlFile(raw, fileTitle);
+  }
+  if (/\.(md|markdown)$/.test(lower)) {
+    const raw = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
+    return parseMarkdown(raw, fileTitle);
+  }
+  if (lower.endsWith('.pdf')) throw new Error('PDF reading is coming soon. For now, EPUB, TXT, HTML and Markdown files work.');
+  if (/\.(cbz|cbr)$/.test(lower)) throw new Error('Comic files (CBZ) are coming soon.');
+  throw new Error('That file type is not supported yet. EPUB, TXT, HTML and Markdown files work.');
 }
 
 export function makeBook(p: Parsed): Book {
@@ -163,5 +216,6 @@ export function makeBook(p: Parsed): Book {
     chapter: 0,
     scroll: 0,
     bookmarks: [],
+    category: guessCategory(words),
   };
 }

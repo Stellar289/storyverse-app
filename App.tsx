@@ -15,6 +15,9 @@ import Home from './src/screens/Home';
 import Profile from './src/screens/Profile';
 import Settings from './src/screens/Settings';
 import ConnectionTest from './src/screens/ConnectionTest';
+import Saved from './src/screens/Saved';
+import AiSetup from './src/screens/AiSetup';
+import About from './src/screens/About';
 import Onboarding from './src/screens/Onboarding';
 import { loadApp, saveApp } from './src/lib/settings';
 import Studio from './src/screens/Studio';
@@ -83,6 +86,9 @@ export default function App() {
         <Stack.Screen name="ProjNotes" component={ProjNotes} />
         <Stack.Screen name="Settings" component={Settings} />
         <Stack.Screen name="ConnectionTest" component={ConnectionTest} />
+        <Stack.Screen name="Saved" component={Saved as any} />
+        <Stack.Screen name="AiSetup" component={AiSetup} />
+        <Stack.Screen name="About" component={About} />
       </Stack.Navigator>
     </NavigationContainer>
   );

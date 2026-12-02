@@ -218,7 +218,6 @@ export default function Reader({ route, navigation }: Props) {
             key={i}
             onPress={() => setChrome((c) => !c)}
             onLongPress={() => setSel(i)}
-            delayLongPress={350}
             style={{
               color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
               fontFamily: font, fontWeight: boldish ? '700' : undefined, marginBottom: settings.paraSpacing,

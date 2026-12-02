@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
 import { BackIcon, InfoIcon, LibraryIcon, SlidersIcon } from '../components/Icons';
 import { GENRES } from '../lib/genres';
 import { APP_VERSION, AppSettings, defaultApp, formatBytes, loadApp, saveApp, storageUsed } from '../lib/settings';
-import { ReaderSettings, defaultSettings, loadSettings, saveSettings } from '../lib/store';
+import { ReaderSettings, defaultSettings, loadNotes, loadSettings, loadVocab, saveSettings } from '../lib/store';
 import { RootParams } from '../navTypes';
 import { Appearance, F, readerThemes, useTheme } from '../theme';
 
@@ -14,7 +14,8 @@ type Props = NativeStackScreenProps<RootParams, 'Settings'>;
 
 const SAMPLE = 'Call me Ishmael. Some years ago, never mind how long precisely, having little or no money in my purse, I thought I would sail about a little and see the watery part of the world.';
 const bodyFont = (f: ReaderSettings['font']) =>
-  f === 'Literata' ? 'Literata_400Regular' : f === 'Rubik' ? 'Rubik_400Regular' : Platform.select({ android: 'serif', default: 'Georgia' });
+  f === 'Literata' ? 'Literata_400Regular' : f === 'Rubik' ? 'Rubik_400Regular' : f === 'Sans' ? Platform.select({ android: 'sans-serif', default: 'Helvetica' }) : Platform.select({ android: 'serif', default: 'Georgia' });
+const THEMES = ['paper', 'classic', 'sepia', 'night', 'midnight'] as const;
 
 export default function Settings({ navigation }: Props) {
   const t = useTheme();
@@ -121,22 +122,22 @@ export default function Settings({ navigation }: Props) {
         <View style={{ height: 12 }} />
         <Card>
           <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginBottom: 10 }}>PAGE THEME</Text>
-          <View style={{ flexDirection: 'row', gap: 14 }}>
-            {(['night', 'sepia', 'paper'] as const).map((k) => {
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {THEMES.map((k) => {
               const on = rd.theme === k;
               return (
                 <Pressable key={k} onPress={() => changeRd({ theme: k })} style={{ flex: 1, alignItems: 'center' }}>
                   <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: readerThemes[k].bg, borderWidth: 3, borderColor: on ? t.accent : t.border, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: readerThemes[k].text, fontSize: 16, fontFamily: F.serif }}>Aa</Text>
                   </View>
-                  <Text style={{ color: on ? t.text : t.muted, fontSize: 12, fontFamily: on ? F.semi : F.reg, marginTop: 6 }}>{k.charAt(0).toUpperCase() + k.slice(1)}</Text>
+                  <Text style={{ color: on ? t.text : t.muted, fontSize: 12, fontFamily: on ? F.semi : F.reg, marginTop: 6 }}>{readerThemes[k].name.split(' ')[0]}</Text>
                 </Pressable>
               );
             })}
           </View>
           <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginTop: 20, marginBottom: 10 }}>FONT</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {(['Literata', 'Rubik', 'Serif'] as const).map((f) => {
+            {(['Literata', 'Rubik', 'Serif', 'Sans'] as const).map((f) => {
               const on = rd.font === f;
               return (
                 <Pressable key={f} onPress={() => changeRd({ font: f })} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, backgroundColor: on ? t.accent : t.card2 }}>
@@ -176,6 +177,54 @@ export default function Settings({ navigation }: Props) {
           </View>
         </Card>
 
+        <Head icon={<InfoIcon color={t.accent} />} title="Smart help" sub="Word lookup and passage explanations" />
+        <Card>
+          <Pressable onPress={() => navigation.navigate('AiSetup')} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>AI helper</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Optional. Add your own free key for richer explanations</Text>
+            </View>
+            <Text style={{ color: t.muted, fontSize: 20 }}>›</Text>
+          </Pressable>
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
+          <Pressable onPress={() => navigation.navigate('Saved', { tab: 'Words' })} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Saved words, quotes and notes</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Your vocabulary library</Text>
+            </View>
+            <Text style={{ color: t.muted, fontSize: 20 }}>›</Text>
+          </Pressable>
+        </Card>
+
+        <Head icon={<InfoIcon color={t.accent} />} title="Your data" sub="Everything stays on this phone" />
+        <Card>
+          <Pressable onPress={async () => {
+            const [w, n] = await Promise.all([loadVocab(), loadNotes()]);
+            const text = ['STORY VERSE EXPORT', '', 'VOCABULARY', ...w.map((x) => `${x.word}: ${x.definition}`), '', 'SAVED PASSAGES AND NOTES', ...n.map((x) => `[${x.kind}] ${x.bookTitle} - ${x.text}${x.note ? `\nNote: ${x.note}` : ''}`)].join('\n');
+            Share.share({ message: text });
+          }}>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Export words, quotes and notes</Text>
+            <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Send them to another app or save them as text</Text>
+          </Pressable>
+        </Card>
+
+        <Head icon={<InfoIcon color={t.accent} />} title="Coming soon" sub="On the roadmap, not in this version" />
+        <Card>
+          {[
+            ['Sign in and sync', 'Keep your library on several devices'],
+            ['Full backup and restore', 'Save everything to a single file'],
+            ['PDF and comic (CBZ) reading', 'More file formats'],
+            ['Offline dictionary', 'Definitions without ever going online'],
+            ['Reminders', 'Gentle daily reading and writing nudges'],
+            ['Community', 'Share stories, reading groups, beta readers'],
+          ].map(([a, b], i) => (
+            <View key={a} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
+              <Text style={{ color: t.text, fontSize: 14, fontFamily: F.reg }}>{a}</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{b}</Text>
+            </View>
+          ))}
+        </Card>
+
         <Head icon={<InfoIcon color={t.accent} />} title="Storage and help" />
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -186,6 +235,10 @@ export default function Settings({ navigation }: Props) {
           <Pressable onPress={() => navigation.navigate('ConnectionTest')}>
             <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Connection test</Text>
             <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Check that books, covers and downloads can load</Text>
+          </Pressable>
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
+          <Pressable onPress={() => navigation.navigate('About')}>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>About, licenses and sources</Text>
           </Pressable>
           <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
           <Pressable onPress={() => Alert.alert('Your data stays with you', 'Your books, stories and settings are stored only on this phone. Nothing is uploaded. If you remove the app, they are removed too.')}>

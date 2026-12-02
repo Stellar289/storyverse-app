@@ -12,4 +12,7 @@ export type RootParams = {
   ProjNotes: { pid: string };
   Settings: undefined;
   ConnectionTest: undefined;
+  Saved: { tab?: 'Words' | 'Quotes' | 'Notes' | 'Favorites' } | undefined;
+  AiSetup: undefined;
+  About: undefined;
 };
