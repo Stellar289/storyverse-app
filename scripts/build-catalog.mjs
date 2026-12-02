@@ -4,13 +4,15 @@ import { writeFileSync } from 'node:fs';
 
 const UA = 'StoryVerse-catalog-builder/1.0 (+https://github.com/Stellar289/storyverse-app)';
 const MAX_PAGES = Number(process.env.MAX_PAGES || 130); // 32 books per page
+const BUDGET_MS = Number(process.env.BUDGET_MIN || 12) * 60000; // stop collecting after this long and keep what we have
+const started = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function getJson(url, tries = 5) {
+async function getJson(url, tries = 3) {
   let last = '';
   for (let t = 1; t <= tries; t++) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(90000) });
+      const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
       if (res.ok) return await res.json();
       last = `HTTP ${res.status}`;
     } catch (e) {
@@ -38,6 +40,7 @@ async function fromGutendex() {
   let url = 'https://gutendex.com/books/?languages=en&copyright=false';
   let failures = 0;
   for (let page = 1; page <= MAX_PAGES && url; page++) {
+    if (Date.now() - started > BUDGET_MS) { console.log('Time budget used up, keeping what we have.'); break; }
     try {
       const j = await getJson(url);
       for (const b of j.results) {
@@ -46,7 +49,7 @@ async function fromGutendex() {
       }
       url = j.next ? j.next.replace(/^http:/, 'https:') : null;
       failures = 0;
-      if (page % 10 === 0) console.log(`page ${page}: ${out.length} books`);
+      if (page % 5 === 0) console.log(`page ${page}: ${out.length} books after ${Math.round((Date.now() - started) / 1000)} s`);
     } catch (e) {
       console.log(String(e.message));
       if (++failures >= 2) break; // keep what we have
