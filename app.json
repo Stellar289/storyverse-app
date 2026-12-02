@@ -2,7 +2,7 @@
   "expo": {
     "name": "Story Verse",
     "slug": "storyverse",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -10,11 +10,12 @@
     },
     "android": {
       "package": "com.storyverse.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-foreground.png",
         "backgroundColor": "#0A1830"
-      }
+      },
+      "backgroundColor": "#0A1830"
     },
     "newArchEnabled": false,
     "icon": "./assets/brand/icon.png",
@@ -22,6 +23,7 @@
       "image": "./assets/brand/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#0A1830"
-    }
+    },
+    "backgroundColor": "#0A1830"
   }
 }

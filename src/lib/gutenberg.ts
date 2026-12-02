@@ -1,6 +1,7 @@
 // Free book catalogue: Gutendex (open source API over Project Gutenberg, public domain books).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { coverColors } from '../theme';
+import { localFromUrl, localQuery, localReady } from './catalog';
 import { HEADERS } from './net';
 
 export type GBook = {
@@ -77,6 +78,7 @@ async function once(url: string, ms: number): Promise<Page> {
 }
 
 export async function fetchUrl(url: string): Promise<Page> {
+  if (url.startsWith('local:')) return localFromUrl(url);
   const hit = mem.get(url) ?? (await readCache(url, false));
   if (hit) { mem.set(url, hit); return hit; }
   try {
@@ -95,12 +97,32 @@ export async function fetchUrl(url: string): Promise<Page> {
   }
 }
 
-export function fetchBooks(params: { search?: string; topic?: string; page?: number }): Promise<Page> {
+function onlineBooks(params: { search?: string; topic?: string; page?: number }): Promise<Page> {
   const q = new URLSearchParams({ languages: 'en' });
   if (params.search) q.set('search', params.search);
   if (params.topic) q.set('topic', params.topic);
   if (params.page && params.page > 1) q.set('page', String(params.page));
   return fetchUrl(`${BASE}?${q.toString()}`);
+}
+
+// Reads the bundled catalogue first (instant, works offline). A search that finds only a few books there
+// also asks the online catalogue for rarer titles, but never waits for it for long.
+export async function fetchBooks(params: { search?: string; topic?: string; page?: number }): Promise<Page> {
+  const page = params.page ?? 1;
+  if (!localReady()) return onlineBooks(params);
+  const local = localQuery({ search: params.search, topic: params.topic, page });
+  if (params.search && page === 1 && local.results.length < 8) {
+    try {
+      const online = await Promise.race([
+        onlineBooks(params),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), 12000)),
+      ]);
+      const have = new Set(local.results.map((b) => b.id));
+      const extra = online.results.filter((b) => !have.has(b.id));
+      return { count: local.count + extra.length, next: local.next, results: [...local.results, ...extra] };
+    } catch { /* the bundled results are enough */ }
+  }
+  return local;
 }
 
 export const shortTitle = (t: string) => t.split(/[;:]/)[0].trim();
