@@ -7,6 +7,10 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 4 2 * *'
+  push:
+    paths:
+      - scripts/mirror-content.mjs
+      - .github/workflows/mirror-content.yml
 
 permissions:
   contents: write
