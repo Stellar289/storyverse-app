@@ -99,3 +99,20 @@ export function localQuery(q: LocalQuery): Page {
 export function localFromUrl(url: string): Page {
   return localQuery(JSON.parse(decodeURIComponent(url.slice(6))) as LocalQuery);
 }
+
+export type AuthorInfo = { name: string; display: string; books: number; reads: number };
+
+// The most-read authors in the bundled list, for the Home "Authors" row.
+export function topAuthors(n = 12): AuthorInfo[] {
+  const all = load();
+  const map = new Map<string, AuthorInfo>();
+  for (const r of all) {
+    const raw = r[2];
+    if (!raw || /unknown|anonymous|various/i.test(raw)) continue;
+    const cur = map.get(raw) ?? { name: raw, display: raw.includes(',') ? raw.split(',').reverse().map((x) => x.trim()).join(' ') : raw, books: 0, reads: 0 };
+    cur.books += 1;
+    cur.reads += r[3];
+    map.set(raw, cur);
+  }
+  return [...map.values()].sort((a, b) => b.reads - a.reads).slice(0, n);
+}
