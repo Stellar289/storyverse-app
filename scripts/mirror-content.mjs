@@ -5,7 +5,7 @@ import fs from 'node:fs';
 
 const catalog = JSON.parse(fs.readFileSync('assets/catalog.json', 'utf8')).b;
 const MAX_BOOKS = Number(process.env.MAX_BOOKS || 400);
-const BUDGET_MIN = Number(process.env.BUDGET_MIN || 25);
+const BUDGET_MIN = Number(process.env.BUDGET_MIN || 40);
 const started = Date.now();
 const over = () => Date.now() - started > BUDGET_MIN * 60000;
 
@@ -73,10 +73,10 @@ const needCovers = ids.filter((id) => !haveCover.has(id));
 const needBooks = ids.slice(0, MAX_BOOKS).filter((id) => !haveBook.has(id));
 console.log(`covers to fetch: ${needCovers.length}, books to fetch: ${needBooks.length}`);
 
+await pool(needCovers, 8, cover);
+console.log(`covers done, total mirrored: ${haveCover.size}`);
 await pool(needBooks, 3, book);
 console.log(`books done, total mirrored: ${haveBook.size}`);
-await pool(needCovers, 6, cover);
-console.log(`covers done, total mirrored: ${haveCover.size}`);
 
 mirror.covers = [...haveCover].sort((a, b) => a - b);
 mirror.books = [...haveBook].sort((a, b) => a - b);
