@@ -1,9 +1,11 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { loadNotes, loadVocab } from '../lib/store';
+import { Appearance } from '../theme';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FormModal from '../components/FormModal';
-import { CreateIcon, InfoIcon, LibraryIcon, SlidersIcon } from '../components/Icons';
+import { SlidersIcon } from '../components/Icons';
 import Ring from '../components/Ring';
 import { AppSettings, defaultApp, loadApp, saveApp } from '../lib/settings';
 import { getReadingMinutes, lastDays, loadBooks, readingStreak, readingToday } from '../lib/store';
@@ -21,6 +23,8 @@ export default function Profile() {
   const [streak, setStreak] = useState(0);
   const [week, setWeek] = useState<{ label: string; minutes: number; today: boolean }[]>([]);
   const [edit, setEdit] = useState(false);
+  const [vocab, setVocab] = useState(0);
+  const [noteN, setNoteN] = useState(0);
 
   useFocusEffect(useCallback(() => {
     loadApp().then(setApp);
@@ -29,18 +33,39 @@ export default function Profile() {
     readingToday().then(setToday);
     readingStreak().then(setStreak);
     lastDays(7).then(setWeek);
+    loadVocab().then((v) => setVocab(v.length));
+    loadNotes().then((n) => setNoteN(n.length));
   }, []));
 
   const pct = today / Math.max(1, app.dailyMinutes);
   const hours = total >= 60 ? `${(total / 60).toFixed(1)}h` : `${Math.round(total)}m`;
   const since = app.since ? new Date(app.since).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '';
 
-  const menu: [string, string, React.ReactNode, () => void][] = [
-    ['My library', `${saved} book${saved === 1 ? '' : 's'} on this phone`, <LibraryIcon key="a" color={t.accent} />, () => nav.navigate('Library')],
-    ['My stories', 'Studio projects and chapters', <CreateIcon key="b" color={t.accent} />, () => nav.navigate('Create')],
-    ['Settings', 'Theme, reading, goals and genres', <SlidersIcon key="c" color={t.accent} />, () => nav.navigate('Settings')],
-    ['Help', 'Check your connection', <InfoIcon key="d" color={t.accent} />, () => nav.navigate('ConnectionTest')],
+  type Item = [string, string, () => void, string?];
+  const groups: [string, Item[]][] = [
+    ['My Story Verse', [
+      ['My library', `${saved} book${saved === 1 ? '' : 's'} on this phone`, () => nav.navigate('Library')],
+      ['Saved words', `${vocab} in your vocabulary`, () => nav.navigate('Saved', { tab: 'Words' })],
+      ['Quotes and notes', `${noteN} saved passages and notes`, () => nav.navigate('Saved', { tab: 'Quotes' })],
+      ['My stories', 'Studio projects and chapters', () => nav.navigate('Create')],
+    ]],
+    ['Preferences', [
+      ['Reading settings', 'Font, size, spacing, page themes', () => nav.navigate('Settings')],
+      ['Goals', `${app.dailyMinutes} min reading, ${app.dailyWords} words writing`, () => nav.navigate('Settings')],
+      ['Favorite genres', app.genres.length ? app.genres.join(', ') : 'Choose what you love', () => nav.navigate('Settings')],
+      ['AI helper', 'Optional explanations and story help', () => nav.navigate('AiSetup')],
+    ]],
+    ['Account and data', [
+      ['Sign in and sync', 'Keep your library on every device', () => nav.navigate('Settings'), 'Soon'],
+      ['Notifications', 'Daily reading and writing reminders', () => nav.navigate('Settings'), 'Soon'],
+      ['Storage and privacy', 'Everything stays on this phone', () => nav.navigate('Settings')],
+    ]],
+    ['Support', [
+      ['Connection test', 'Check that books and covers can load', () => nav.navigate('ConnectionTest')],
+      ['About and licenses', 'Sources, credits and version', () => nav.navigate('About')],
+    ]],
   ];
+  const modes: [Appearance, string][] = [['System', 'Auto'], ['Dark', 'Dark'], ['Light', 'Light']];
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -111,19 +136,36 @@ export default function Profile() {
           ))}
         </View>
 
-        {/* Menu */}
-        <View style={{ marginHorizontal: 20, marginTop: 16, gap: 10 }}>
-          {menu.map(([title, sub, icon, go]) => (
-            <Pressable key={title} onPress={go} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, backgroundColor: t.card }}>
-              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{title}</Text>
-                <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text>
-              </View>
-              <Text style={{ color: t.muted, fontSize: 20 }}>›</Text>
-            </Pressable>
-          ))}
+        {/* Appearance quick switch */}
+        <View style={{ marginHorizontal: 20, marginTop: 16, padding: 6, borderRadius: 22, backgroundColor: t.card, flexDirection: 'row' }}>
+          {modes.map(([k, label]) => {
+            const on = app.appearance === k;
+            return (
+              <Pressable key={k} onPress={async () => setApp(await saveApp({ appearance: k }))} style={{ flex: 1, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.accent : 'transparent' }}>
+                <Text style={{ color: on ? t.accentText : t.muted, fontSize: 13, fontFamily: on ? F.semi : F.med }}>{label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
+
+        {groups.map(([title, items]) => (
+          <View key={title} style={{ marginHorizontal: 20, marginTop: 22 }}>
+            <Text style={{ color: t.muted, fontSize: 11, letterSpacing: 1, fontFamily: F.semi, marginBottom: 8, marginLeft: 4 }}>{title.toUpperCase()}</Text>
+            <View style={{ borderRadius: 22, backgroundColor: t.card, overflow: 'hidden' }}>
+              {items.map(([name, sub, go, badge], i) => (
+                <Pressable key={name} onPress={go} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{name}</Text>
+                    <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text>
+                  </View>
+                  {badge ? <View style={{ paddingVertical: 3, paddingHorizontal: 9, borderRadius: 10, backgroundColor: t.card2, marginRight: 8 }}><Text style={{ color: t.link, fontSize: 11, fontFamily: F.med }}>{badge}</Text></View> : null}
+                  <Text style={{ color: t.muted, fontSize: 20 }}>›</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
+        <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg, textAlign: 'center', marginTop: 22 }}>Story Verse · Read deeper. Write freely.</Text>
       </ScrollView>
 
       <FormModal

@@ -3,6 +3,7 @@ import { GBook, authorName, coverUrl, epubUrl, shortTitle, txtUrl } from './gute
 import { makeBook, parseFile } from './importer';
 import { HEADERS } from './net';
 import { Book, addBook, loadBooks } from './store';
+import { mirrorBook } from './catalog';
 
 export async function findLocal(gid: number): Promise<Book | undefined> {
   const books = await loadBooks();
@@ -24,7 +25,10 @@ export const mirrorDir = (id: number) =>
 
 function sources(g: GBook): Source[] {
   const id = g.id;
-  const list: Source[] = [{ url: `https://www.gutenberg.org/ebooks/${id}.epub.noimages`, ext: 'epub' }];
+  const list: Source[] = [];
+  const own = mirrorBook(id);
+  if (own) list.push({ url: own, ext: 'epub' });
+  list.push({ url: `https://www.gutenberg.org/ebooks/${id}.epub.noimages`, ext: 'epub' });
   const e = epubUrl(g);
   if (e) list.push({ url: e, ext: 'epub' });
   list.push({ url: `https://www.gutenberg.org/cache/epub/${id}/pg${id}.epub`, ext: 'epub' });

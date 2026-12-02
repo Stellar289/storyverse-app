@@ -1,0 +1,44 @@
+name: Mirror book content
+
+# Copies covers and the most popular public-domain books into a GitHub release called "content", so the app
+# can load them fast and reliably. Run it by hand from the Actions tab (safe to run again, it only adds
+# what is missing). It also runs monthly.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 2 * *'
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/mirror-content.mjs
+      - name: Upload to the content release
+        run: |
+          gh release view content >/dev/null 2>&1 || gh release create content --title "Book content" --notes "Covers and public-domain books used by the app. Created by the Mirror book content workflow."
+          shopt -s nullglob
+          files=(out/*)
+          echo "Uploading ${#files[@]} files"
+          for ((i=0; i<${#files[@]}; i+=40)); do
+            gh release upload content "${files[@]:i:40}" --clobber
+          done
+      - name: Save the list of mirrored files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/mirror.json
+          if git diff --cached --quiet; then echo "No change"; else
+            git commit -m "Update mirrored content list"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

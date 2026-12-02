@@ -1,0 +1,86 @@
+// Copies covers and popular public-domain books from Project Gutenberg into files that the workflow uploads to
+// this repo's "content" release. The app then loads them from GitHub (free, fast, always on) before trying
+// Gutenberg or its mirrors. Only public-domain books from the catalogue are copied.
+import fs from 'node:fs';
+
+const catalog = JSON.parse(fs.readFileSync('assets/catalog.json', 'utf8')).b;
+const MAX_BOOKS = Number(process.env.MAX_BOOKS || 400);
+const BUDGET_MIN = Number(process.env.BUDGET_MIN || 25);
+const started = Date.now();
+const over = () => Date.now() - started > BUDGET_MIN * 60000;
+
+let mirror = { base: '', covers: [], books: [] };
+try { mirror = JSON.parse(fs.readFileSync('assets/mirror.json', 'utf8')); } catch { /* first run */ }
+const repo = process.env.GITHUB_REPOSITORY || 'Stellar289/storyverse-app';
+mirror.base = `https://github.com/${repo}/releases/download/content`;
+const haveCover = new Set(mirror.covers);
+const haveBook = new Set(mirror.books);
+
+fs.mkdirSync('out', { recursive: true });
+const UA = { 'User-Agent': 'StoryVerse content mirror (+https://github.com/' + repo + ')' };
+
+async function get(url, tries = 2) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 60000);
+      const res = await fetch(url, { headers: UA, signal: ctl.signal, redirect: 'follow' });
+      clearTimeout(timer);
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      if (res.status === 404) return null;
+    } catch { /* retry */ }
+    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+  }
+  return null;
+}
+
+const isJpeg = (b) => b && b.length > 2000 && b[0] === 0xff && b[1] === 0xd8;
+const isZip = (b) => b && b.length > 5000 && b[0] === 0x50 && b[1] === 0x4b;
+
+async function cover(id) {
+  const b = await get(`https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg`);
+  if (!isJpeg(b)) return false;
+  fs.writeFileSync(`out/c${id}.jpg`, b);
+  haveCover.add(id);
+  return true;
+}
+
+async function book(id) {
+  for (const url of [
+    `https://www.gutenberg.org/ebooks/${id}.epub.noimages`,
+    `https://www.gutenberg.org/cache/epub/${id}/pg${id}.epub`,
+    `https://gutenberg.pglaf.org/cache/epub/${id}/pg${id}.epub`,
+  ]) {
+    const b = await get(url);
+    if (isZip(b)) {
+      fs.writeFileSync(`out/b${id}.epub`, b);
+      haveBook.add(id);
+      return true;
+    }
+  }
+  return false;
+}
+
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (i < items.length && !over()) await fn(items[i++]);
+  }));
+}
+
+const ids = catalog.map((r) => r[0]);
+const needCovers = ids.filter((id) => !haveCover.has(id));
+const needBooks = ids.slice(0, MAX_BOOKS).filter((id) => !haveBook.has(id));
+console.log(`covers to fetch: ${needCovers.length}, books to fetch: ${needBooks.length}`);
+
+await pool(needBooks, 3, book);
+console.log(`books done, total mirrored: ${haveBook.size}`);
+await pool(needCovers, 6, cover);
+console.log(`covers done, total mirrored: ${haveCover.size}`);
+
+mirror.covers = [...haveCover].sort((a, b) => a - b);
+mirror.books = [...haveBook].sort((a, b) => a - b);
+fs.writeFileSync('assets/mirror.json', JSON.stringify(mirror));
+const files = fs.readdirSync('out').length;
+console.log(`new files to upload: ${files}`);
+if (!mirror.covers.length && !mirror.books.length) process.exit(1);
