@@ -13,6 +13,7 @@ let mirror = { base: '', covers: [], books: [] };
 try { mirror = JSON.parse(fs.readFileSync('assets/mirror.json', 'utf8')); } catch { /* first run */ }
 const repo = process.env.GITHUB_REPOSITORY || 'Stellar289/storyverse-app';
 mirror.base = `https://github.com/${repo}/releases/download/content`;
+mirror.coverBase = `https://github.com/${repo}/releases/download/covers`;
 const haveCover = new Set(mirror.covers);
 const haveBook = new Set(mirror.books);
 

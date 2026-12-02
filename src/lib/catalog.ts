@@ -5,20 +5,20 @@ import type { GBook, Page } from './gutenberg';
 // id, title, author ("Last, First"), downloads, subjects, bookshelves, short summary
 type Row = [number, string, string, number, string[], string[], string];
 
-export type Mirror = { base: string; covers: Set<number>; books: Set<number> };
+export type Mirror = { base: string; coverBase: string; covers: Set<number>; books: Set<number> };
 let mir: Mirror | null = null;
 // Covers and books copied to this app's own GitHub release (see scripts/mirror-content.mjs).
 export function mirror(): Mirror {
   if (mir) return mir;
   try {
     const j = require('../../assets/mirror.json');
-    mir = { base: String(j.base || ''), covers: new Set<number>(j.covers || []), books: new Set<number>(j.books || []) };
+    mir = { base: String(j.base || ''), coverBase: String(j.coverBase || ''), covers: new Set<number>(j.covers || []), books: new Set<number>(j.books || []) };
   } catch {
-    mir = { base: '', covers: new Set(), books: new Set() };
+    mir = { base: '', coverBase: '', covers: new Set(), books: new Set() };
   }
   return mir;
 }
-export const mirrorCover = (id: number) => { const m = mirror(); return m.base && m.covers.has(id) ? `${m.base}/c${id}.jpg` : undefined; };
+export const mirrorCover = (id: number) => { const m = mirror(); return m.coverBase && m.covers.has(id) ? `${m.coverBase}/c${id}.jpg` : undefined; };
 export const mirrorBook = (id: number) => { const m = mirror(); return m.base && m.books.has(id) ? `${m.base}/b${id}.epub` : undefined; };
 
 const PAGE_SIZE = 32;

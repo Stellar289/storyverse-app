@@ -27,15 +27,16 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/mirror-content.mjs
-      - name: Upload to the content release
+      - name: Upload to the releases
         run: |
-          gh release view content >/dev/null 2>&1 || gh release create content --title "Book content" --notes "Covers and public-domain books used by the app. Created by the Mirror book content workflow."
-          shopt -s nullglob
-          files=(out/*)
-          echo "Uploading ${#files[@]} files"
-          for ((i=0; i<${#files[@]}; i+=40)); do
-            gh release upload content "${files[@]:i:40}" --clobber
+          # A release holds at most 1000 files, so books and covers live in two releases.
+          for tag in content covers; do
+            gh release view $tag >/dev/null 2>&1 || gh release create $tag --title "Book $tag" --notes "Public-domain $tag used by the app. Created by the Mirror book content workflow."
           done
+          shopt -s nullglob
+          up() { tag=$1; shift; files=("$@"); echo "Uploading ${#files[@]} files to $tag"; for ((i=0; i<${#files[@]}; i+=40)); do gh release upload $tag "${files[@]:i:40}" --clobber; done; }
+          up content out/b*.epub
+          up covers out/c*.jpg
       - name: Save the list of mirrored files
         run: |
           git config user.name "github-actions[bot]"
