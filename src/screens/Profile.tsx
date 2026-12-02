@@ -57,7 +57,7 @@ export default function Profile() {
     ]],
     ['Account and data', [
       ['Sign in and sync', 'Keep your library on every device', () => nav.navigate('Settings'), 'Soon'],
-      ['Notifications', 'Daily reading and writing reminders', () => nav.navigate('Settings'), 'Soon'],
+      ['Reminders and backup', 'Daily nudge, back up and restore', () => nav.navigate('Settings')],
       ['Storage and privacy', 'Everything stays on this phone', () => nav.navigate('Settings')],
     ]],
     ['Support', [

@@ -45,7 +45,7 @@ function sources(g: GBook): Source[] {
 
 const host = (u: string) => u.replace(/^https?:\/\//, '').split('/')[0];
 
-async function looksRight(uri: string, ext: 'epub' | 'txt'): Promise<boolean> {
+export async function looksRight(uri: string, ext: 'epub' | 'txt'): Promise<boolean> {
   try {
     if (ext === 'epub') {
       const head = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64, position: 0, length: 4 });
@@ -59,7 +59,7 @@ async function looksRight(uri: string, ext: 'epub' | 'txt'): Promise<boolean> {
 }
 
 // Download with a time limit, so one dead server cannot hold everything up.
-async function fetchTo(url: string, dest: string, onProgress?: (p: number) => void): Promise<number | null> {
+export async function fetchTo(url: string, dest: string, onProgress?: (p: number) => void): Promise<number | null> {
   const dl = FileSystem.createDownloadResumable(url, dest, { headers: HEADERS }, (p) => {
     if (onProgress && p.totalBytesExpectedToWrite > 0) onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
   });

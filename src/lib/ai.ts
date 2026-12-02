@@ -1,18 +1,20 @@
-// The optional AI helper. The app works fully without it. To switch it on, the reader adds their own free key
-// from any service that speaks the common "chat completions" format (Groq, Google AI Studio, OpenRouter...).
-// The key stays on this phone and is only sent to the service they chose.
+// The optional AI helper. It starts on a free service that needs no key. Readers can switch to their own free
+// key (Groq, Google AI Studio, OpenRouter) for more speed and privacy. Text is only sent when the reader taps a
+// help button, and only to the service shown in Settings.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Entry, lookup } from './dictionary';
 
-export type AiConfig = { enabled: boolean; provider: string; baseUrl: string; model: string; apiKey: string };
+export type AiConfig = { enabled: boolean; provider: string; baseUrl: string; model: string; apiKey: string; endpoint?: string };
 
-export const PROVIDERS: { name: string; baseUrl: string; model: string; keyUrl: string }[] = [
+export const PROVIDERS: { name: string; baseUrl: string; model: string; keyUrl: string; keyless?: boolean; endpoint?: string }[] = [
+  { name: 'Free (no key)', baseUrl: 'https://text.pollinations.ai', endpoint: 'https://text.pollinations.ai/openai', model: 'openai', keyUrl: 'https://pollinations.ai', keyless: true },
   { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', keyUrl: 'https://console.groq.com/keys' },
   { name: 'Google AI Studio', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash', keyUrl: 'https://aistudio.google.com/apikey' },
   { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', keyUrl: 'https://openrouter.ai/keys' },
 ];
 
-export const defaultAi: AiConfig = { enabled: false, provider: 'Groq', baseUrl: PROVIDERS[0].baseUrl, model: PROVIDERS[0].model, apiKey: '' };
+export const defaultAi: AiConfig = { enabled: true, provider: PROVIDERS[0].name, baseUrl: PROVIDERS[0].baseUrl, endpoint: PROVIDERS[0].endpoint, model: PROVIDERS[0].model, apiKey: '' };
+export const isKeyless = (c: AiConfig) => !!PROVIDERS.find((p) => p.name === c.provider)?.keyless;
 
 const KEY = 'sv.ai';
 
@@ -29,16 +31,18 @@ export async function saveAi(c: AiConfig) {
   await AsyncStorage.setItem(KEY, JSON.stringify(c));
 }
 
-export const aiReady = (c: AiConfig) => c.enabled && c.apiKey.trim().length > 8 && c.baseUrl.startsWith('https://') && !!c.model.trim();
+export const aiReady = (c: AiConfig) => c.enabled && (isKeyless(c) || c.apiKey.trim().length > 8) && c.baseUrl.startsWith('https://') && !!c.model.trim();
 
 export async function askAi(c: AiConfig, system: string, user: string): Promise<string> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 45000);
   try {
-    const res = await fetch(`${c.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (!isKeyless(c)) headers.Authorization = `Bearer ${c.apiKey.trim()}`;
+    const res = await fetch(c.endpoint || `${c.baseUrl.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
       signal: ctl.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${c.apiKey.trim()}` },
+      headers,
       body: JSON.stringify({
         model: c.model.trim(),
         temperature: 0.4,
@@ -112,7 +116,7 @@ async function basic(mode: PassageMode, passage: string, ctx: { title: string; c
     (passage.toLowerCase().match(/[a-z]{4,}/g) ?? []).forEach((w) => { if (!COMMON.has(w)) freq[w] = (freq[w] ?? 0) + 1; });
     const scored = ss.map((s, i) => ({ s, i, v: (s.toLowerCase().match(/[a-z]{4,}/g) ?? []).reduce((n, w) => n + (freq[w] ?? 0), 0) / Math.max(6, s.split(/\s+/).length) }));
     const pick = scored.sort((a, b) => b.v - a.v).slice(0, Math.min(2, ss.length)).sort((a, b) => a.i - b.i).map((x) => x.s);
-    return { text: `${pick.join(' ')}\n\nThis short summary picks the key sentences. Connect an AI service in Settings for a written summary.`, source: 'basic' };
+    return { text: `${pick.join(' ')}\n\nThis short summary picks the key sentences. Turn on the AI helper in Settings for a written summary.`, source: 'basic' };
   }
   if (mode === 'language' || mode === 'simple') {
     const words = hardWords(passage, 5);
@@ -123,7 +127,7 @@ async function basic(mode: PassageMode, passage: string, ctx: { title: string; c
       if (d) lines.push(`${w}: ${d}`);
     }
     const head = mode === 'simple' ? `This passage has ${ss.length} sentence${ss.length === 1 ? '' : 's'}. Here are the harder words:` : 'Harder words in this passage:';
-    return { text: lines.length ? `${head}\n\n${lines.join('\n\n')}\n\nConnect an AI service in Settings for a full explanation.` : 'No difficult words were found here. Connect an AI service in Settings for a full explanation.', source: 'basic' };
+    return { text: lines.length ? `${head}\n\n${lines.join('\n\n')}\n\nTurn on the AI helper in Settings for a full explanation.` : 'No difficult words were found here. Turn on the AI helper in Settings for a full explanation.', source: 'basic' };
   }
   if (mode === 'analyze') {
     const wc = passage.split(/\s+/).length;
@@ -149,7 +153,7 @@ export async function explainWord(c: AiConfig, word: string, sentence: string, c
   if (!aiReady(c)) {
     const r = await lookup(word);
     const m = r.entry?.meanings[0];
-    return { text: m ? `${word} (${m.pos}): ${m.defs[0]?.def}\n\nConnect an AI service in Settings to see how the word works in this exact sentence.` : 'No explanation is available offline. Connect an AI service in Settings.', source: 'basic' };
+    return { text: m ? `${word} (${m.pos}): ${m.defs[0]?.def}\n\nTurn on the AI helper in Settings to see how the word works in this exact sentence.` : 'No explanation is available offline. Turn on the AI helper in Settings.', source: 'basic' };
   }
   const text = await askAi(c, SYSTEM_READER, `Book: ${ctx.title}\nSentence: ${sentence.slice(0, 500)}\n\nExplain what the word "${word}" means in this sentence, in two short sentences.`);
   return { text, source: 'ai' };

@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, Switch, Text, TextIn
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
-import { AiConfig, PROVIDERS, askAi, aiReady, defaultAi, loadAi, saveAi } from '../lib/ai';
+import { AiConfig, PROVIDERS, askAi, aiReady, defaultAi, isKeyless, loadAi, saveAi } from '../lib/ai';
 import { RootParams } from '../navTypes';
 import { F, useTheme } from '../theme';
 
@@ -37,7 +37,7 @@ export default function AiSetup({ navigation }: NativeStackScreenProps<RootParam
         <View style={box}>
           <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>Optional and free</Text>
           <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19, fontFamily: F.reg, marginTop: 6 }}>
-            Story Verse works fully without this. Word definitions and basic help already work. To get richer explanations of passages and the Story Assistant in the Studio, add a free key from a service below. The key stays on this phone and is sent only to that service.
+            The AI helper powers passage explanations, the Story Assistant and idea questions. It starts on a free service that needs no sign-up. When you tap a help button, only the text you asked about is sent to that service. Turn it off any time and the app keeps working with basic offline help. For more speed or privacy, use your own free key from another service.
           </Text>
         </View>
         <View style={[box, { flexDirection: 'row', alignItems: 'center' }]}>
@@ -50,25 +50,25 @@ export default function AiSetup({ navigation }: NativeStackScreenProps<RootParam
             {PROVIDERS.map((p) => {
               const on = p.name === c.provider;
               return (
-                <Pressable key={p.name} onPress={() => change({ provider: p.name, baseUrl: p.baseUrl, model: p.model })}
+                <Pressable key={p.name} onPress={() => change({ provider: p.name, baseUrl: p.baseUrl, endpoint: p.endpoint, model: p.model })}
                   style={{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 20, backgroundColor: on ? t.accent : t.card2 }}>
                   <Text style={{ color: on ? t.accentText : t.text, fontFamily: F.med, fontSize: 13 }}>{p.name}</Text>
                 </Pressable>
               );
             })}
           </View>
-          {prov && (
+          {prov && !prov.keyless && (
             <Pressable onPress={() => Linking.openURL(prov.keyUrl)}>
               <Text style={{ color: t.link, fontSize: 13, fontFamily: F.med, marginTop: 12 }}>Get a free key from {prov.name} ›</Text>
             </Pressable>
           )}
-          <Text style={lab(t)}>API KEY</Text>
-          <TextInput value={c.apiKey} onChangeText={(v) => change({ apiKey: v })} autoCapitalize="none" autoCorrect={false} secureTextEntry placeholder="Paste your key here" placeholderTextColor={t.muted}
-            style={{ height: 46, borderRadius: 14, backgroundColor: t.card2, color: t.text, paddingHorizontal: 14, fontFamily: F.reg }} />
+          {!isKeyless(c) && <Text style={lab(t)}>API KEY</Text>}
+          {!isKeyless(c) && <TextInput value={c.apiKey} onChangeText={(v) => change({ apiKey: v })} autoCapitalize="none" autoCorrect={false} secureTextEntry placeholder="Paste your key here" placeholderTextColor={t.muted}
+            style={{ height: 46, borderRadius: 14, backgroundColor: t.card2, color: t.text, paddingHorizontal: 14, fontFamily: F.reg }} />}
           <Text style={lab(t)}>MODEL</Text>
           <TextInput value={c.model} onChangeText={(v) => change({ model: v })} autoCapitalize="none" autoCorrect={false}
             style={{ height: 46, borderRadius: 14, backgroundColor: t.card2, color: t.text, paddingHorizontal: 14, fontFamily: F.reg }} />
-          <Pressable onPress={run} disabled={test.busy || c.apiKey.trim().length < 9} style={{ marginTop: 16, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', opacity: c.apiKey.trim().length < 9 ? 0.4 : 1 }}>
+          <Pressable onPress={run} disabled={test.busy || (!isKeyless(c) && c.apiKey.trim().length < 9)} style={{ marginTop: 16, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', opacity: !isKeyless(c) && c.apiKey.trim().length < 9 ? 0.4 : 1 }}>
             {test.busy ? <ActivityIndicator color={t.accentText} /> : <Text style={{ color: t.accentText, fontFamily: F.semi }}>Test the connection</Text>}
           </Pressable>
           {test.msg ? <Text style={{ color: test.ok ? '#4CAF7A' : '#E5604D', marginTop: 12, fontFamily: F.reg, fontSize: 13, lineHeight: 19 }}>{test.msg}</Text> : null}

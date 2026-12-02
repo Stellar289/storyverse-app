@@ -10,6 +10,7 @@ import {
   Book, CATEGORIES, Category, addBook, deleteBook, getReadingMinutes, loadBooks, loadCollections, saveCollections, updateBook,
 } from '../lib/store';
 import { makeBook, parseFile } from '../lib/importer';
+import { importComic, isComicFile } from '../lib/comics';
 import { F, useTheme } from '../theme';
 
 const BASE = ['All', 'Favorites', 'Saved for later', 'Novels', 'Short stories', 'Poetry', 'Comics', 'Novellas', 'Documents'] as const;
@@ -50,6 +51,7 @@ export default function Library() {
       if (res.canceled || !res.assets?.length) return;
       const file = res.assets[0];
       setBusy(true);
+      if (isComicFile(file.name)) { await importComic(file.uri, file.name); await reload(); return; }
       const parsed = await parseFile(file.uri, file.name);
       await addBook(makeBook(parsed), parsed.chapters);
       await reload();
@@ -187,10 +189,10 @@ export default function Library() {
         {shown.length === 0 ? (
           <View style={{ marginHorizontal: 20, padding: 24, borderRadius: 20, backgroundColor: t.card, alignItems: 'center' }}>
             <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med, textAlign: 'center' }}>
-              {shelf === 'Comics' ? 'Comic reading is coming soon.' : books.length ? 'Nothing on this shelf yet.' : 'Your library is empty.'}
+              {shelf === 'Comics' ? 'No comics yet. Import a CBZ file to read it here.' : books.length ? 'Nothing on this shelf yet.' : 'Your library is empty.'}
             </Text>
             <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, textAlign: 'center', marginTop: 6 }}>
-              {books.length ? 'Press and hold a book anywhere to move it onto a shelf.' : 'Import EPUB, TXT, HTML or Markdown files, or find free books in Explore.'}
+              {books.length ? 'Press and hold a book anywhere to move it onto a shelf.' : 'Import EPUB, TXT, HTML, Markdown or CBZ comic files, or find free books in Explore.'}
             </Text>
           </View>
         ) : grid ? (

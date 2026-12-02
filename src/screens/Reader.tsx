@@ -77,6 +77,7 @@ export default function Reader({ route, navigation }: Props) {
       const [books, s, a] = await Promise.all([loadBooks(), loadSettings(), loadAi()]);
       const b = books.find((x) => x.id === id);
       if (!b) { navigation.goBack(); return; }
+      if (b.comicPages) { navigation.replace('Comic', { id }); return; }
       const ch = await loadChapters(id);
       setSettings({ ...defaultSettings, ...s });
       setAi(a);

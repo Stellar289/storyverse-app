@@ -11,6 +11,7 @@ import { AuthorInfo, topAuthors } from '../lib/catalog';
 import { GBook, authorName, colorFor, coverUrl, fetchBooks, shortTitle } from '../lib/gutenberg';
 import { GENRES } from '../lib/genres';
 import { makeBook, parseFile } from '../lib/importer';
+import { importComic, isComicFile } from '../lib/comics';
 import { AppSettings, defaultApp, loadApp } from '../lib/settings';
 import { Book, Note, addBook, loadBooks, loadNotes, loadVocab, readingStreak, readingToday } from '../lib/store';
 import { Summary, ago, getDaily, listProjects } from '../lib/studio';
@@ -75,6 +76,7 @@ export default function Home() {
       const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
       if (res.canceled || !res.assets?.length) return;
       setBusy(true);
+      if (isComicFile(res.assets[0].name)) { const cb = await importComic(res.assets[0].uri, res.assets[0].name); nav.navigate('Comic', { id: cb.id }); return; }
       const parsed = await parseFile(res.assets[0].uri, res.assets[0].name);
       const b = makeBook(parsed);
       await addBook(b, parsed.chapters);

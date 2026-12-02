@@ -9,6 +9,7 @@ import { BackIcon, SearchIcon } from '../components/Icons';
 import { GBook, fetchBooks, fetchUrl } from '../lib/gutenberg';
 import { RootParams } from '../navTypes';
 import { IMAGE_GENRES } from '../lib/genres';
+import ArchiveSection from '../components/ArchiveSection';
 import GenreCard from '../components/GenreCard';
 import { F, useTheme } from '../theme';
 
@@ -132,7 +133,7 @@ export default function Search({ route, navigation }: Props) {
           ListEmptyComponent={loading ? <Loading note="Searching the library. The first search can take up to a minute." /> : (
             <Text style={{ color: t.muted, textAlign: 'center', marginTop: 40, fontFamily: F.reg }}>No books found.</Text>
           )}
-          ListFooterComponent={loading && items.length > 0 ? <Loading /> : <View style={{ height: 24 }} />}
+          ListFooterComponent={loading && items.length > 0 ? <Loading /> : (loading || topic ? <View style={{ height: 24 }} /> : <ArchiveSection query={query} />)}
         />
       )}
     </View>

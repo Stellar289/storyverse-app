@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
+import { restoreBackup, shareBackup } from '../lib/backup';
+import { Reminder, defaultReminder, loadReminder, setReminder } from '../lib/reminders';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
@@ -21,6 +23,9 @@ export default function Settings({ navigation }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [app, setApp] = useState<AppSettings>(defaultApp);
+  const [rem, setRem] = useState<Reminder>(defaultReminder);
+  const [working, setWorking] = useState('');
+  useEffect(() => { loadReminder().then(setRem); }, []);
   const [rd, setRd] = useState<ReaderSettings>(defaultSettings);
   const [used, setUsed] = useState<number | null>(null);
 
@@ -196,26 +201,87 @@ export default function Settings({ navigation }: Props) {
           </Pressable>
         </Card>
 
+        <Head icon={<InfoIcon color={t.accent} />} title="Reminders" sub="A gentle daily nudge, set on this phone" />
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Daily reminder</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Read or write at your usual time</Text>
+            </View>
+            <Switch
+              value={rem.on} trackColor={{ true: t.accent, false: t.border }} thumbColor="#fff"
+              onValueChange={async (on) => {
+                const next = { ...rem, on };
+                setRem(next);
+                const ok = await setReminder(next);
+                if (!ok) { setRem({ ...next, on: false }); Alert.alert('Notifications are off', 'Allow notifications for Story Verse in your phone settings to use reminders.'); }
+              }}
+            />
+          </View>
+          {rem.on && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+              {[8, 12, 18, 20, 21, 22].map((h) => {
+                const on = rem.hour === h;
+                return (
+                  <Pressable key={h} onPress={async () => { const next = { ...rem, hour: h, minute: 0 }; setRem(next); await setReminder(next); }}
+                    style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: on ? t.accent : t.card2 }}>
+                    <Text style={{ color: on ? t.accentText : t.text, fontSize: 13, fontFamily: F.med }}>{h > 12 ? `${h - 12} PM` : h === 12 ? '12 PM' : `${h} AM`}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </Card>
+
         <Head icon={<InfoIcon color={t.accent} />} title="Your data" sub="Everything stays on this phone" />
         <Card>
+          <Pressable
+            disabled={!!working}
+            onPress={async () => {
+              setWorking('backup');
+              try { const n = await shareBackup(); if (n === 0) Alert.alert('Backup created', 'No downloaded books were found, but your notes, words and stories are included.'); }
+              catch (e: any) { Alert.alert('Backup failed', e?.message ?? 'Something went wrong.'); }
+              setWorking('');
+            }}>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Back up everything</Text>
+            <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Library, stories, notes, words and settings in one file you can save to Drive or send to yourself</Text>
+            {working === 'backup' ? <ActivityIndicator style={{ marginTop: 8, alignSelf: 'flex-start' }} color={t.accent} /> : null}
+          </Pressable>
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
+          <Pressable
+            disabled={!!working}
+            onPress={() => Alert.alert('Restore a backup?', 'This adds the backup to what is on this phone. Items with the same name are replaced.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Choose file', onPress: async () => {
+                setWorking('restore');
+                try {
+                  const n = await restoreBackup();
+                  if (n !== null) Alert.alert('Restored', `${n} files restored. Close and reopen the app to see everything.`);
+                } catch (e: any) { Alert.alert('Restore failed', e?.message ?? 'Something went wrong.'); }
+                setWorking('');
+              } },
+            ])}>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Restore from a backup</Text>
+            <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Move to a new phone or recover your library</Text>
+            {working === 'restore' ? <ActivityIndicator style={{ marginTop: 8, alignSelf: 'flex-start' }} color={t.accent} /> : null}
+          </Pressable>
+          <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
           <Pressable onPress={async () => {
             const [w, n] = await Promise.all([loadVocab(), loadNotes()]);
             const text = ['STORY VERSE EXPORT', '', 'VOCABULARY', ...w.map((x) => `${x.word}: ${x.definition}`), '', 'SAVED PASSAGES AND NOTES', ...n.map((x) => `[${x.kind}] ${x.bookTitle} - ${x.text}${x.note ? `\nNote: ${x.note}` : ''}`)].join('\n');
             Share.share({ message: text });
           }}>
-            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Export words, quotes and notes</Text>
-            <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Send them to another app or save them as text</Text>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Export words, quotes and notes as text</Text>
+            <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Send them to another app</Text>
           </Pressable>
         </Card>
 
         <Head icon={<InfoIcon color={t.accent} />} title="Coming soon" sub="On the roadmap, not in this version" />
         <Card>
           {[
-            ['Sign in and sync', 'Keep your library on several devices'],
-            ['Full backup and restore', 'Save everything to a single file'],
-            ['PDF and comic (CBZ) reading', 'More file formats'],
-            ['Offline dictionary', 'Definitions without ever going online'],
-            ['Reminders', 'Gentle daily reading and writing nudges'],
+            ['Sign in and sync', 'Keep your library on several devices (needs an online account service)'],
+            ['PDF reading', 'PDF files cannot be read yet. EPUB, TXT, HTML, Markdown and CBZ comics work'],
+            ['Offline dictionary', 'Words you look up are saved for offline use. A full built-in dictionary is planned'],
             ['Community', 'Share stories, reading groups, beta readers'],
           ].map(([a, b], i) => (
             <View key={a} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>

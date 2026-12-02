@@ -8,7 +8,7 @@ import Cover from '../components/Cover';
 import { ErrorBox, Loading } from '../components/StateView';
 import { SearchIcon } from '../components/Icons';
 import { GBook, Page, authorName, colorFor, compact, coverUrl, fetchBooks, fetchUrl, shortTitle } from '../lib/gutenberg';
-import { GENRES, IMAGE_GENRES, PLAIN_GENRES } from '../lib/genres';
+import { GENRES, IMAGE_GENRES } from '../lib/genres';
 import GenreCard from '../components/GenreCard';
 import { loadApp } from '../lib/settings';
 import { Book, loadBooks } from '../lib/store';
@@ -167,17 +167,12 @@ export default function Discover() {
         {header}
         <ScrollView contentContainerStyle={{ paddingTop: 20, paddingBottom: 24 }}>
           <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginBottom: 12 }}>Browse genres</Text>
-          <View style={{ gap: 12, paddingHorizontal: 20 }}>
-            {IMAGE_GENRES.map((g) => (
-              <GenreCard key={g.name} genre={g} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} />
-            ))}
-          </View>
-          <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 22, marginBottom: 12 }}>More genres</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingHorizontal: 20 }}>
-            {PLAIN_GENRES.map((g) => (
+            {IMAGE_GENRES.map((g) => (
               <GenreCard key={g.name} genre={g} half onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} />
             ))}
           </View>
+
         </ScrollView>
       </View>
     );

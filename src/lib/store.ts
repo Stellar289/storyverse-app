@@ -27,6 +27,7 @@ export type Book = {
   favorite?: boolean;
   later?: boolean; // saved for later
   collections?: string[];
+  comicPages?: number; // set for comics (CBZ): the number of page pictures
 };
 
 // A rough guess from length and subjects, so imports land on the right shelf. The reader can change it.
