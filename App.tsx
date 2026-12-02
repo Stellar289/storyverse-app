@@ -37,7 +37,7 @@ function Tabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: dark ? '#0E2340' : '#FFFFFF', borderTopColor: t.border, height: 68, paddingTop: 8, paddingBottom: 8 },
+        tabBarStyle: { backgroundColor: dark ? '#101015' : '#FFFFFF', borderTopColor: t.border, height: 68, paddingTop: 8, paddingBottom: 8 },
         tabBarActiveTintColor: dark ? t.accent : '#1F6FEB',
         tabBarInactiveTintColor: t.muted,
         tabBarLabelStyle: { fontSize: 11, fontFamily: F.reg },

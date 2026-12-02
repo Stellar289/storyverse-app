@@ -5,6 +5,9 @@ export type Chapter = { title: string; paras: string[] };
 
 export type Bookmark = { chapter: number; scroll: number };
 
+export const CATEGORIES = ['Novel', 'Short story', 'Poetry', 'Comic', 'Novella', 'Document'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export type Book = {
   id: string;
   title: string;
@@ -20,19 +23,48 @@ export type Book = {
   sourceId?: string; // for example pg84 for Project Gutenberg book 84
   coverUrl?: string;
   bookmarks: Bookmark[];
+  category?: Category;
+  favorite?: boolean;
+  later?: boolean; // saved for later
+  collections?: string[];
 };
+
+// A rough guess from length and subjects, so imports land on the right shelf. The reader can change it.
+export function guessCategory(words: number, hint = ''): Category {
+  const h = hint.toLowerCase();
+  if (/poetry|poems|verse|sonnet/.test(h)) return 'Poetry';
+  if (/comic|graphic novel/.test(h)) return 'Comic';
+  if (words < 1500) return 'Document';
+  if (words < 17000) return 'Short story';
+  if (words < 40000) return 'Novella';
+  return 'Novel';
+}
 
 export type ReaderSettings = {
-  fontSize: number; // 14 to 26
-  font: 'Literata' | 'Rubik' | 'Serif';
-  theme: 'night' | 'sepia' | 'paper';
+  fontSize: number; // 14 to 28
+  font: 'Literata' | 'Rubik' | 'Serif' | 'Sans';
+  theme: 'night' | 'midnight' | 'sepia' | 'classic' | 'paper' | 'custom';
+  weight: 'Regular' | 'Medium' | 'Bold';
+  lineHeight: number; // 1.3 to 2.3
+  paraSpacing: number; // 6 to 36
+  opacity: number; // 0.5 to 1
+  customBg: string; // hex, used by the Personal theme
+  customText: string; // hex, used by the Personal theme
+  bgImage?: string; // picture behind the text (Personal theme)
+  bgDim: number; // 0 to 0.85, darkens the picture so the text stays readable
 };
 
-export const defaultSettings: ReaderSettings = { fontSize: 17, font: 'Literata', theme: 'night' };
+export const defaultSettings: ReaderSettings = {
+  fontSize: 17, font: 'Literata', theme: 'night', weight: 'Regular', lineHeight: 1.75, paraSpacing: 18, opacity: 1,
+  customBg: '#14213D', customText: '#F1F1F1', bgDim: 0.35,
+};
 
 const BOOKS_KEY = 'sv.books';
 const SETTINGS_KEY = 'sv.reader';
 const STATS_KEY = 'sv.stats';
+const NOTES_KEY = 'sv.notes';
+const VOCAB_KEY = 'sv.vocab';
+const COLL_KEY = 'sv.collections';
 
 const dir = () => `${FileSystem.documentDirectory}books/`;
 const fileFor = (id: string) => `${dir()}${id}.json`;
@@ -144,4 +176,93 @@ export async function lastDays(n = 7): Promise<{ label: string; minutes: number;
     out.push({ label: 'SMTWTFS'.charAt(d.getDay()), minutes: days[dayKey(d)] ?? 0, today: i === 0 });
   }
   return out;
+}
+
+
+// ---------- saved passages and notes ----------
+
+export type Note = {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  chapter: number;
+  chapterTitle: string;
+  kind: 'quote' | 'note' | 'favorite';
+  text: string; // the passage
+  note?: string; // the reader's own words
+  createdAt: number;
+};
+
+export async function loadNotes(): Promise<Note[]> {
+  try {
+    const raw = await AsyncStorage.getItem(NOTES_KEY);
+    return raw ? (JSON.parse(raw) as Note[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addNote(n: Omit<Note, 'id' | 'createdAt'>): Promise<Note> {
+  const note: Note = { ...n, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), createdAt: Date.now() };
+  const all = await loadNotes();
+  await AsyncStorage.setItem(NOTES_KEY, JSON.stringify([note, ...all]));
+  return note;
+}
+
+export async function removeNote(id: string) {
+  const all = await loadNotes();
+  await AsyncStorage.setItem(NOTES_KEY, JSON.stringify(all.filter((n) => n.id !== id)));
+}
+
+export async function updateNote(id: string, patch: Partial<Note>) {
+  const all = await loadNotes();
+  await AsyncStorage.setItem(NOTES_KEY, JSON.stringify(all.map((n) => (n.id === id ? { ...n, ...patch } : n))));
+}
+
+// ---------- vocabulary ----------
+
+export type VocabWord = {
+  word: string;
+  phonetic?: string;
+  definition: string;
+  partOfSpeech?: string;
+  example?: string;
+  synonyms: string[];
+  context?: string; // the sentence it was saved from
+  bookTitle?: string;
+  savedAt: number;
+};
+
+export async function loadVocab(): Promise<VocabWord[]> {
+  try {
+    const raw = await AsyncStorage.getItem(VOCAB_KEY);
+    return raw ? (JSON.parse(raw) as VocabWord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveWord(w: Omit<VocabWord, 'savedAt'>) {
+  const all = (await loadVocab()).filter((x) => x.word.toLowerCase() !== w.word.toLowerCase());
+  await AsyncStorage.setItem(VOCAB_KEY, JSON.stringify([{ ...w, savedAt: Date.now() }, ...all]));
+}
+
+export async function removeWord(word: string) {
+  const all = await loadVocab();
+  await AsyncStorage.setItem(VOCAB_KEY, JSON.stringify(all.filter((x) => x.word.toLowerCase() !== word.toLowerCase())));
+}
+
+// ---------- collections ----------
+
+export async function loadCollections(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(COLL_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveCollections(names: string[]) {
+  await AsyncStorage.setItem(COLL_KEY, JSON.stringify(names));
 }

@@ -1,24 +1,39 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FlatList, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, StatusBar, Text, View,
+  Alert, FlatList, ImageBackground, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView,
+  StatusBar, Text, TextInput, View,
 } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
-import { BackIcon, BookmarkIcon } from '../components/Icons';
+import SelectionSheet from '../components/SelectionSheet';
+import { BackIcon, BookmarkIcon, SearchIcon } from '../components/Icons';
+import { AiConfig, defaultAi, loadAi } from '../lib/ai';
 import {
   Book, Chapter, ReaderSettings, addReadingMinutes, defaultSettings, loadBooks, loadChapters,
   loadSettings, saveSettings, updateBook,
 } from '../lib/store';
-import { F, readerThemes } from '../theme';
-
-
+import { F, ReaderThemeKey, readerThemes, resolveReader } from '../theme';
 import { RootParams } from '../navTypes';
+
 type Props = NativeStackScreenProps<RootParams, 'Reader'>;
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const bodyFont = (f: ReaderSettings['font']) =>
-  f === 'Literata' ? 'Literata_400Regular' : f === 'Rubik' ? 'Rubik_400Regular' : Platform.select({ android: 'serif', default: 'Georgia' });
+const bodyFont = (f: ReaderSettings['font'], w: ReaderSettings['weight']) => {
+  if (f === 'Literata') return w === 'Regular' ? 'Literata_400Regular' : 'Literata_500Medium';
+  if (f === 'Rubik') return w === 'Regular' ? 'Rubik_400Regular' : w === 'Medium' ? 'Rubik_500Medium' : 'Rubik_600SemiBold';
+  if (f === 'Sans') return Platform.select({ android: 'sans-serif', default: 'Helvetica' });
+  return Platform.select({ android: 'serif', default: 'Georgia' });
+};
+const FONTS: ReaderSettings['font'][] = ['Literata', 'Rubik', 'Serif', 'Sans'];
+const WEIGHTS: ReaderSettings['weight'][] = ['Regular', 'Medium', 'Bold'];
+const THEME_KEYS: ReaderThemeKey[] = ['paper', 'classic', 'sepia', 'night', 'midnight', 'custom'];
+const SWATCH_BG = ['#14213D', '#1B3A2F', '#3B1E2E', '#2A2A2A', '#F2E8CF', '#DDE7F0'];
+const SWATCH_TEXT = ['#F1F1F1', '#F5E6C8', '#FFD9B0', '#1B1B1B', '#3B2F1E', '#7AD3F7'];
+
+type Hit = { ch: number; para: number; snippet: string };
 
 export default function Reader({ route, navigation }: Props) {
   const { id } = route.params;
@@ -28,9 +43,15 @@ export default function Reader({ route, navigation }: Props) {
   const [idx, setIdx] = useState(0);
   const [frac, setFrac] = useState(0);
   const [settings, setSettings] = useState<ReaderSettings>(defaultSettings);
+  const [ai, setAi] = useState<AiConfig>(defaultAi);
   const [panel, setPanel] = useState(false);
   const [toc, setToc] = useState(false);
+  const [find, setFind] = useState(false);
+  const [query, setQuery] = useState('');
   const [marks, setMarks] = useState<Book['bookmarks']>([]);
+  const [sel, setSel] = useState<number | null>(null);
+  const [toast, setToast] = useState('');
+  const [chrome, setChrome] = useState(true);
 
   const scrollRef = useRef<ScrollView>(null);
   const pending = useRef<number | null>(null);
@@ -39,7 +60,8 @@ export default function Reader({ route, navigation }: Props) {
   const latest = useRef({ idx: 0, frac: 0, total: 1, loaded: false });
   const started = useRef(Date.now());
 
-  const th = readerThemes[settings.theme];
+  const th = resolveReader(settings);
+  const dark = th.dark;
 
   const save = useCallback(() => {
     if (!latest.current.loaded) return;
@@ -52,11 +74,12 @@ export default function Reader({ route, navigation }: Props) {
 
   useEffect(() => {
     (async () => {
-      const [books, s] = await Promise.all([loadBooks(), loadSettings()]);
+      const [books, s, a] = await Promise.all([loadBooks(), loadSettings(), loadAi()]);
       const b = books.find((x) => x.id === id);
       if (!b) { navigation.goBack(); return; }
       const ch = await loadChapters(id);
-      setSettings(s);
+      setSettings({ ...defaultSettings, ...s });
+      setAi(a);
       setBook(b); setChapters(ch); setMarks(b.bookmarks ?? []);
       setIdx(b.chapter); setFrac(b.scroll);
       pending.current = b.scroll;
@@ -64,13 +87,17 @@ export default function Reader({ route, navigation }: Props) {
     })();
   }, [id, navigation]);
 
-  // Save progress and reading time when leaving the reader.
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
     const mins = (Date.now() - started.current) / 60000;
     if (mins > 0.2) addReadingMinutes(mins);
   }, []);
   useEffect(() => () => { save(); }, [save]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 1800);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const schedule = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -85,12 +112,12 @@ export default function Reader({ route, navigation }: Props) {
     schedule();
   };
 
-  const goTo = (n: number) => {
+  const goTo = (n: number, at = 0) => {
     if (n < 0 || n >= chapters.length) return;
-    pending.current = 0;
+    pending.current = at;
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    latest.current.idx = n; latest.current.frac = 0;
-    setIdx(n); setFrac(0);
+    latest.current.idx = n; latest.current.frac = at;
+    setIdx(n); setFrac(at);
     schedule();
   };
 
@@ -100,12 +127,39 @@ export default function Reader({ route, navigation }: Props) {
     saveSettings(next);
   };
 
+  const pickImage = async () => {
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+      if (r.canceled || !r.assets?.[0]) return;
+      const dest = `${FileSystem.documentDirectory}reader-bg-${Date.now()}.jpg`;
+      await FileSystem.copyAsync({ from: r.assets[0].uri, to: dest });
+      changeSettings({ bgImage: dest, theme: 'custom' });
+    } catch {
+      Alert.alert('Could not use that picture', 'Please try another image.');
+    }
+  };
+
   const hasMark = marks.some((m) => m.chapter === idx);
   const toggleMark = () => {
     const next = hasMark ? marks.filter((m) => m.chapter !== idx) : [...marks, { chapter: idx, scroll: frac }];
     setMarks(next);
     updateBook(id, { bookmarks: next });
+    setToast(hasMark ? 'Bookmark removed' : 'Bookmark added');
   };
+
+  const hits = useMemo<Hit[]>(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const out: Hit[] = [];
+    for (let c = 0; c < chapters.length && out.length < 80; c++) {
+      const ps = chapters[c].paras;
+      for (let p = 0; p < ps.length && out.length < 80; p++) {
+        const at = ps[p].toLowerCase().indexOf(q);
+        if (at >= 0) out.push({ ch: c, para: p, snippet: (at > 40 ? '…' : '') + ps[p].slice(Math.max(0, at - 40), at + 90) + '…' });
+      }
+    }
+    return out;
+  }, [query, chapters]);
 
   if (!book || !chapters.length) {
     return <View style={{ flex: 1, backgroundColor: th.bg }} />;
@@ -114,23 +168,29 @@ export default function Reader({ route, navigation }: Props) {
   const ch = chapters[idx];
   const percent = Math.round(((idx + frac) / chapters.length) * 100);
   const size = settings.fontSize;
-  const sizeValue = (size - 14) / 12;
+  const font = bodyFont(settings.font, settings.weight);
+  const boldish = settings.weight === 'Bold' && (settings.font === 'Serif' || settings.font === 'Sans');
+  const showImage = settings.theme === 'custom' && !!settings.bgImage;
+  const accentOn = th.accent;
 
-  return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>
-      <StatusBar barStyle={settings.theme === 'night' ? 'light-content' : 'dark-content'} backgroundColor={th.bg} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: insets.top + 12 }}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12}><BackIcon color={th.head} /></Pressable>
-        <Pressable onPress={() => setToc(true)} style={{ flex: 1, marginHorizontal: 12 }}>
-          <Text numberOfLines={1} style={{ color: th.head, fontSize: 14, fontFamily: F.med, textAlign: 'center' }}>{book.title}</Text>
-        </Pressable>
-        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-          <Pressable onPress={toggleMark} hitSlop={10}><BookmarkIcon color={th.head} filled={hasMark} /></Pressable>
-          <Pressable onPress={() => setPanel(true)} hitSlop={10}>
-            <Text style={{ color: th.accent, fontSize: 16, fontFamily: F.med }}>Aa</Text>
+  const content = (
+    <>
+      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} backgroundColor={th.bg} />
+      {chrome && (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: insets.top + 12, paddingBottom: 6, backgroundColor: showImage ? th.bar : 'transparent' }}>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={12}><BackIcon color={th.head} /></Pressable>
+          <Pressable onPress={() => setToc(true)} style={{ flex: 1, marginHorizontal: 12 }}>
+            <Text numberOfLines={1} style={{ color: th.head, fontSize: 14, fontFamily: F.med, textAlign: 'center' }}>{book.title}</Text>
           </Pressable>
+          <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
+            <Pressable onPress={() => setFind(true)} hitSlop={10}><SearchIcon color={th.head} /></Pressable>
+            <Pressable onPress={toggleMark} hitSlop={10}><BookmarkIcon color={th.head} filled={hasMark} /></Pressable>
+            <Pressable onPress={() => setPanel(true)} hitSlop={10}>
+              <Text style={{ color: accentOn, fontSize: 16, fontFamily: F.med }}>Aa</Text>
+            </Pressable>
+          </View>
         </View>
-      </View>
+      )}
 
       <ScrollView
         ref={scrollRef}
@@ -145,7 +205,7 @@ export default function Reader({ route, navigation }: Props) {
             pending.current = null;
           }
         }}
-        contentContainerStyle={{ paddingHorizontal: 28, paddingTop: 28, paddingBottom: 150 }}
+        contentContainerStyle={{ paddingHorizontal: 28, paddingTop: chrome ? 20 : insets.top + 20, paddingBottom: 160 }}
       >
         <Text style={{ color: th.label, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', fontFamily: F.reg }}>
           Chapter {idx + 1}
@@ -154,62 +214,206 @@ export default function Reader({ route, navigation }: Props) {
           {ch.title}
         </Text>
         {ch.paras.map((p, i) => (
-          <Text key={i} selectable style={{ color: th.text, fontSize: size, lineHeight: size * 1.75, fontFamily: bodyFont(settings.font), marginBottom: 18 }}>
+          <Text
+            key={i}
+            onPress={() => setChrome((c) => !c)}
+            onLongPress={() => setSel(i)}
+            delayLongPress={350}
+            style={{
+              color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
+              fontFamily: font, fontWeight: boldish ? '700' : undefined, marginBottom: settings.paraSpacing,
+            }}
+          >
             {p}
           </Text>
         ))}
+        <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, textAlign: 'center', marginTop: 8 }}>
+          Press and hold a paragraph to look up words, get help or save it
+        </Text>
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 16, paddingBottom: insets.bottom + 16, backgroundColor: th.bar, borderTopWidth: 1, borderTopColor: th.border }}>
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: th.track }}>
-          <View style={{ width: `${percent}%`, height: 4, borderRadius: 2, backgroundColor: th.fill }} />
+      {chrome && (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 16, paddingBottom: insets.bottom + 16, backgroundColor: th.bar, borderTopWidth: 1, borderTopColor: th.border }}>
+          <View style={{ height: 4, borderRadius: 2, backgroundColor: th.track }}>
+            <View style={{ width: `${percent}%`, height: 4, borderRadius: 2, backgroundColor: th.fill }} />
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+            <Pressable onPress={() => goTo(idx - 1)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: th.ring, alignItems: 'center', justifyContent: 'center', opacity: idx === 0 ? 0.4 : 1 }}>
+              <Text style={{ color: th.head, fontSize: 20 }}>‹</Text>
+            </Pressable>
+            <Text style={{ color: th.muted, fontSize: 13, fontFamily: F.reg }}>
+              Chapter {idx + 1} of {chapters.length} · {percent}%
+            </Text>
+            <Pressable onPress={() => goTo(idx + 1)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: th.btn, alignItems: 'center', justifyContent: 'center', opacity: idx >= chapters.length - 1 ? 0.4 : 1 }}>
+              <Text style={{ color: th.btnText, fontSize: 20 }}>›</Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-          <Pressable onPress={() => goTo(idx - 1)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: th.ring, alignItems: 'center', justifyContent: 'center', opacity: idx === 0 ? 0.4 : 1 }}>
-            <Text style={{ color: th.head, fontSize: 20 }}>‹</Text>
-          </Pressable>
-          <Text style={{ color: th.muted, fontSize: 13, fontFamily: F.reg }}>
-            Chapter {idx + 1} of {chapters.length} · {percent}%
-          </Text>
-          <Pressable onPress={() => goTo(idx + 1)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: th.btn, alignItems: 'center', justifyContent: 'center', opacity: idx >= chapters.length - 1 ? 0.4 : 1 }}>
-            <Text style={{ color: th.btnText, fontSize: 20 }}>›</Text>
-          </Pressable>
-        </View>
-      </View>
+      )}
 
-      {/* Text settings sheet */}
+      {toast ? (
+        <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', bottom: insets.bottom + 110, backgroundColor: th.sheet, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10, borderWidth: 1, borderColor: th.border }}>
+          <Text style={{ color: th.head, fontFamily: F.med, fontSize: 13 }}>{toast}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: th.bg }}>
+      {showImage ? (
+        <ImageBackground source={{ uri: settings.bgImage }} resizeMode="cover" style={{ flex: 1 }}>
+          <View style={{ flex: 1, backgroundColor: `rgba(0,0,0,${settings.bgDim})` }}>{content}</View>
+        </ImageBackground>
+      ) : content}
+
+      {/* Press and hold: words, passage help, notes */}
+      <SelectionSheet
+        visible={sel !== null}
+        paragraph={sel !== null ? ch.paras[sel] ?? '' : ''}
+        before={sel !== null && sel > 0 ? ch.paras[sel - 1] : undefined}
+        th={th}
+        ai={ai}
+        book={{ id: book.id, title: book.title, author: book.author }}
+        chapter={{ index: idx, title: ch.title }}
+        onClose={() => setSel(null)}
+        onSaved={(m) => setToast(m)}
+      />
+
+      {/* Reader settings */}
       <Modal visible={panel} transparent animationType="slide" onRequestClose={() => setPanel(false)}>
         <Pressable style={{ flex: 1 }} onPress={() => setPanel(false)} />
-        <View style={{ backgroundColor: th.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 24, paddingTop: 12, paddingBottom: insets.bottom + 24 }}>
+        <View style={{ maxHeight: '85%', backgroundColor: th.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 12, paddingBottom: insets.bottom + 16 }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: th.ring, alignSelf: 'center' }} />
-          <Text style={[lbl, { color: th.label, marginTop: 20 }]}>TEXT SIZE</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Text style={{ color: th.head, fontSize: 13 }}>A</Text>
-            <Slider value={sizeValue} track={th.track} fill={th.fill}
-              onChange={(v) => changeSettings({ fontSize: Math.round(14 + v * 12) })} />
-            <Text style={{ color: th.head, fontSize: 22 }}>A</Text>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 12 }}>
+            <Text style={[lbl, { color: th.label }]}>THEME</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {THEME_KEYS.map((k) => {
+                const r = k === 'custom' ? resolveReader(settings) : readerThemes[k];
+                const bg = k === 'custom' ? settings.customBg : r.bg;
+                const on = settings.theme === k;
+                return (
+                  <Pressable key={k} onPress={() => changeSettings({ theme: k })} style={{ width: '29%', alignItems: 'center' }}>
+                    <View style={{ height: 46, alignSelf: 'stretch', borderRadius: 12, backgroundColor: bg, borderWidth: 2, borderColor: on ? '#F4A857' : th.border, marginBottom: 6, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: k === 'custom' ? settings.customText : r.text, fontFamily: F.serif, fontSize: 16 }}>Aa</Text>
+                    </View>
+                    <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg }}>{r.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {settings.theme === 'custom' && (
+              <>
+                <Text style={[lbl, { color: th.label }]}>PERSONAL COLORS</Text>
+                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginBottom: 6 }}>Page</Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {SWATCH_BG.map((c) => (
+                    <Pressable key={c} onPress={() => changeSettings({ customBg: c, bgImage: undefined })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customBg === c && !settings.bgImage ? '#F4A857' : th.border }} />
+                  ))}
+                </View>
+                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 12, marginBottom: 6 }}>Text</Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {SWATCH_TEXT.map((c) => (
+                    <Pressable key={c} onPress={() => changeSettings({ customText: c })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customText === c ? '#F4A857' : th.border }} />
+                  ))}
+                </View>
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+                  <Pressable onPress={pickImage} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: th.btn }}>
+                    <Text style={{ color: th.btnText, fontFamily: F.semi, fontSize: 13 }}>{settings.bgImage ? 'Change picture' : 'Use a picture'}</Text>
+                  </Pressable>
+                  {settings.bgImage ? (
+                    <Pressable onPress={() => changeSettings({ bgImage: undefined })} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: th.chip }}>
+                      <Text style={{ color: th.head, fontFamily: F.med, fontSize: 13 }}>Remove</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                {settings.bgImage ? (
+                  <>
+                    <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 12 }}>Darken picture</Text>
+                    <Slider value={settings.bgDim / 0.85} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ bgDim: Math.round(v * 0.85 * 100) / 100 })} />
+                  </>
+                ) : null}
+              </>
+            )}
+
+            <Text style={[lbl, { color: th.label }]}>FONT</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {FONTS.map((f) => {
+                const on = settings.font === f;
+                return (
+                  <Pressable key={f} onPress={() => changeSettings({ font: f })}
+                    style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: on ? th.btn : th.chip }}>
+                    <Text style={{ fontSize: 13, color: on ? th.btnText : th.head, fontFamily: bodyFont(f, 'Regular') }}>{f}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={[lbl, { color: th.label }]}>WEIGHT</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {WEIGHTS.map((w) => {
+                const on = settings.weight === w;
+                return (
+                  <Pressable key={w} onPress={() => changeSettings({ weight: w })}
+                    style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: on ? th.btn : th.chip }}>
+                    <Text style={{ fontSize: 13, color: on ? th.btnText : th.head, fontFamily: F.med }}>{w}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Row label="TEXT SIZE" th={th} left="A" right="A" rightBig>
+              <Slider value={(size - 14) / 14} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ fontSize: Math.round(14 + v * 14) })} />
+            </Row>
+            <Row label="LINE HEIGHT" th={th} left="≡" right="☰">
+              <Slider value={(settings.lineHeight - 1.3) / 1} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ lineHeight: Math.round((1.3 + v) * 20) / 20 })} />
+            </Row>
+            <Row label="PARAGRAPH SPACING" th={th} left="▫" right="▭">
+              <Slider value={(settings.paraSpacing - 6) / 30} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ paraSpacing: Math.round(6 + v * 30) })} />
+            </Row>
+            <Row label="TEXT OPACITY" th={th} left="◌" right="●">
+              <Slider value={(settings.opacity - 0.5) / 0.5} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ opacity: Math.round((0.5 + v * 0.5) * 20) / 20 })} />
+            </Row>
+
+            <View style={{ borderRadius: 14, backgroundColor: th.chip, padding: 14, marginTop: 20 }}>
+              <Text style={{ color: th.text, opacity: settings.opacity, fontFamily: font, fontSize: size, lineHeight: size * settings.lineHeight }}>
+                The quick brown fox jumps over the lazy dog.
+              </Text>
+            </View>
+            <Pressable onPress={() => changeSettings({ ...defaultSettings })} style={{ alignSelf: 'center', marginTop: 16 }}>
+              <Text style={{ color: th.muted, fontFamily: F.med, fontSize: 13 }}>Reset to defaults</Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Search in this book */}
+      <Modal visible={find} animationType="slide" onRequestClose={() => setFind(false)}>
+        <View style={{ flex: 1, backgroundColor: th.bg, paddingTop: insets.top + 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 12 }}>
+            <Pressable onPress={() => setFind(false)} hitSlop={12}><BackIcon color={th.head} /></Pressable>
+            <TextInput
+              autoFocus value={query} onChangeText={setQuery} placeholder="Search in this book" placeholderTextColor={th.muted}
+              style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: th.chip, color: th.head, paddingHorizontal: 18, fontFamily: F.reg, fontSize: 15 }}
+            />
           </View>
-          <Text style={[lbl, { color: th.label }]}>FONT</Text>
-          <View style={{ flexDirection: 'row', gap: 14 }}>
-            {(['Literata', 'Rubik', 'Serif'] as const).map((f) => {
-              const on = settings.font === f;
-              return (
-                <Pressable key={f} onPress={() => changeSettings({ font: f })}
-                  style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: on ? th.btn : th.chip }}>
-                  <Text style={{ fontSize: 14, color: on ? th.btnText : th.head, fontFamily: bodyFont(f) }}>{f}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={[lbl, { color: th.label }]}>THEME</Text>
-          <View style={{ flexDirection: 'row', gap: 14 }}>
-            {([['night', 'Night', '#0A1830'], ['sepia', 'Sepia', '#F3E9D2'], ['paper', 'Paper', '#FFFFFF']] as const).map(([k, name, bg]) => (
-              <Pressable key={k} onPress={() => changeSettings({ theme: k })} style={{ flex: 1, alignItems: 'center' }}>
-                <View style={{ height: 44, alignSelf: 'stretch', borderRadius: 12, backgroundColor: bg, borderWidth: 2, borderColor: settings.theme === k ? '#F4A857' : th.border, marginBottom: 6 }} />
-                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg }}>{name}</Text>
+          <Text style={{ color: th.muted, fontFamily: F.reg, fontSize: 12, paddingHorizontal: 20, marginBottom: 6 }}>
+            {query.trim().length < 2 ? 'Type at least two letters' : hits.length ? `${hits.length}${hits.length >= 80 ? '+' : ''} results` : 'No results'}
+          </Text>
+          <FlatList
+            data={hits}
+            keyExtractor={(h) => `${h.ch}-${h.para}`}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => { setFind(false); goTo(item.ch, chapters[item.ch].paras.length ? item.para / chapters[item.ch].paras.length : 0); }}
+                style={{ paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: th.border }}>
+                <Text style={{ color: th.label, fontFamily: F.med, fontSize: 12 }}>Chapter {item.ch + 1} · {chapters[item.ch].title}</Text>
+                <Text style={{ color: th.text, fontFamily: F.reg, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{item.snippet}</Text>
               </Pressable>
-            ))}
-          </View>
+            )}
+          />
         </View>
       </Modal>
 
@@ -251,4 +455,19 @@ export default function Reader({ route, navigation }: Props) {
   );
 }
 
-const lbl = { fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginTop: 18, marginBottom: 10 } as const;
+function Row({ label, th, left, right, rightBig, children }: {
+  label: string; th: { label: string; head: string }; left: string; right: string; rightBig?: boolean; children: React.ReactNode;
+}) {
+  return (
+    <>
+      <Text style={[lbl, { color: th.label }]}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Text style={{ color: th.head, fontSize: 13 }}>{left}</Text>
+        {children}
+        <Text style={{ color: th.head, fontSize: rightBig ? 22 : 16 }}>{right}</Text>
+      </View>
+    </>
+  );
+}
+
+const lbl = { fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginTop: 20, marginBottom: 10 } as const;

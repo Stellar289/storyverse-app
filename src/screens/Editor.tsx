@@ -177,7 +177,7 @@ export default function Editor({ route, navigation }: Props) {
         </View>
       )}
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingTop: 12, paddingBottom: insets.bottom + 12, paddingHorizontal: 16, backgroundColor: t.mode === 'dark' ? '#0E2340' : t.card, borderTopWidth: 1, borderTopColor: t.border }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingTop: 12, paddingBottom: insets.bottom + 12, paddingHorizontal: 16, backgroundColor: t.mode === 'dark' ? '#101015' : t.card, borderTopWidth: 1, borderTopColor: t.border }}>
         {tool('↶', 'Undo', undo, !canUndo)}
         {tool('↷', 'Redo', redo, !canRedo)}
         {tool('✎', 'Notes', () => navigation.navigate('ProjNotes', { pid }))}

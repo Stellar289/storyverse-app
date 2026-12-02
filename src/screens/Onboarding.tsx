@@ -37,7 +37,7 @@ function Column({ tiles, dir, duration, offset }: { tiles: [string, string][]; d
       {tiles.map(([color, title]) => (
         <View key={title} style={{ height: 150, borderRadius: 14, backgroundColor: color, padding: 12, justifyContent: 'flex-end', overflow: 'hidden' }}>
           <View style={{ position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.12)', right: -40, top: -40 }} />
-          <Text style={{ color: LIGHT_TEXT.has(color) ? '#0A1830' : '#fff', fontSize: 15, fontFamily: 'Literata_500Medium' }}>{title}</Text>
+          <Text style={{ color: LIGHT_TEXT.has(color) ? '#0B0B0F' : '#fff', fontSize: 15, fontFamily: 'Literata_500Medium' }}>{title}</Text>
         </View>
       ))}
     </Animated.View>

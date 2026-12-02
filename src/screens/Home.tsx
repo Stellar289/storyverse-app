@@ -93,7 +93,7 @@ export default function Home() {
                   </View>
                 )}
                 <View style={{ alignSelf: 'flex-start', marginTop: 16, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 16, backgroundColor: '#fff' }}>
-                  <Text style={{ color: '#0A1830', fontSize: 14, fontFamily: F.semi }}>{hero ? 'Read on  →' : 'Read now  →'}</Text>
+                  <Text style={{ color: '#0B0B0F', fontSize: 14, fontFamily: F.semi }}>{hero ? 'Read on  →' : 'Read now  →'}</Text>
                 </View>
               </View>
               <View style={{ transform: [{ rotate: '6deg' }], shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>

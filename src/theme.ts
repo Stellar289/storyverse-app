@@ -16,14 +16,14 @@ export type Theme = {
 
 export const dark: Theme = {
   mode: 'dark',
-  bg: '#0A1830',
-  card: '#10294A',
-  card2: '#14315A',
-  border: '#1B3558',
-  text: '#F4F8FC',
-  muted: '#9DB2CC',
+  bg: '#0B0B0F',
+  card: '#15151B',
+  card2: '#1E1E26',
+  border: '#272731',
+  text: '#F5F5F7',
+  muted: '#9A9AA8',
   accent: '#F4A857',
-  accentText: '#0A1830',
+  accentText: '#0B0B0F',
   link: '#7AD3F7',
 };
 
@@ -74,9 +74,46 @@ export const F = {
   serifMed: 'Literata_500Medium',
 };
 
-// Reader page themes, from the approved reader designs.
+export type ReaderTheme = {
+  name: string;
+  bg: string; text: string; head: string; label: string; bar: string; border: string; track: string;
+  fill: string; muted: string; btn: string; btnText: string; ring: string; accent: string; sheet: string; chip: string;
+  dark: boolean;
+};
+
+const darkReader = (name: string, bg: string): ReaderTheme => ({
+  name, bg, text: '#D6D6DE', head: '#F5F5F7', label: '#7AD3F7', bar: bg === '#000000' ? '#0A0A0A' : '#121217', border: '#26262F',
+  track: '#26262F', fill: '#F4A857', muted: '#9A9AA8', btn: '#F4A857', btnText: '#0B0B0F', ring: '#3A3A46', accent: '#F4A857',
+  sheet: '#15151B', chip: '#1E1E26', dark: true,
+});
+
+const lightReader = (name: string, bg: string, text: string, accent: string, bar: string, border: string, muted: string, sheet: string, chip: string): ReaderTheme => ({
+  name, bg, text, head: text, label: accent, bar, border, track: border, fill: accent, muted, btn: accent, btnText: '#FFFFFF', ring: border, accent, sheet, chip, dark: false,
+});
+
+// Reader page presets. "custom" starts from night and lets the reader pick their own colors and picture.
 export const readerThemes = {
-  night: { bg: '#0A1830', text: '#DCE6F2', head: '#F4F8FC', label: '#7AD3F7', bar: '#0E2340', border: '#1B3558', track: '#1B3558', fill: '#F4A857', muted: '#9DB2CC', btn: '#F4A857', btnText: '#0A1830', ring: '#2B4468', accent: '#F4A857', sheet: '#10294A', chip: '#14315A' },
-  sepia: { bg: '#F3E9D2', text: '#3B2F1E', head: '#3B2F1E', label: '#8A4B12', bar: '#EADDBF', border: '#D6C6A0', track: '#D6C6A0', fill: '#8A4B12', muted: '#5A4A33', btn: '#8A4B12', btnText: '#F3E9D2', ring: '#B9A57A', accent: '#8A4B12', sheet: '#EADDBF', chip: '#E0D1AB' },
-  paper: { bg: '#FFFFFF', text: '#1B2430', head: '#0E2240', label: '#1857C2', bar: '#F2F6FC', border: '#E2EAF5', track: '#E2EAF5', fill: '#F28C28', muted: '#4A5F7C', btn: '#F28C28', btnText: '#0E2240', ring: '#C9D6E8', accent: '#F28C28', sheet: '#F2F6FC', chip: '#EAF1FF' },
+  night: darkReader('Dark', '#0B0B0F'),
+  midnight: darkReader('Midnight', '#000000'),
+  sepia: lightReader('Sepia', '#F3E9D2', '#3B2F1E', '#8A4B12', '#EADDBF', '#D6C6A0', '#5A4A33', '#EADDBF', '#E0D1AB'),
+  classic: lightReader('Classic Paper', '#F6F0E1', '#2B2417', '#7A3E1D', '#EFE6D0', '#DDD1B4', '#6A5C42', '#EFE6D0', '#E6DABB'),
+  paper: lightReader('Daylight', '#FFFFFF', '#1B2430', '#D9731A', '#F4F4F6', '#E4E4EA', '#5A6270', '#F4F4F6', '#ECECF1'),
+  custom: darkReader('Personal', '#0B0B0F'),
 } as const;
+
+export type ReaderThemeKey = keyof typeof readerThemes;
+
+const isDarkHex = (hex: string) => {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0').slice(0, 6), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) < 140;
+};
+
+// Resolves the page colors, including the Personal theme with the reader's own colors.
+export function resolveReader(s: { theme: ReaderThemeKey; customBg: string; customText: string }): ReaderTheme {
+  if (s.theme !== 'custom') return readerThemes[s.theme];
+  const dark = isDarkHex(s.customBg);
+  const base = dark ? darkReader('Personal', s.customBg) : lightReader('Personal', s.customBg, s.customText, '#C2570C', s.customBg, 'rgba(0,0,0,0.15)', s.customText, s.customBg, 'rgba(0,0,0,0.08)');
+  return { ...base, text: s.customText, head: s.customText, bar: dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.7)', sheet: dark ? '#15151B' : '#FFFFFF', chip: dark ? '#1E1E26' : '#ECECF1', dark };
+}

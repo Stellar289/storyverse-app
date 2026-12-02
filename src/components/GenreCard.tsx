@@ -23,7 +23,7 @@ export default function GenreCard({ genre, onPress, selected, half }: Props) {
           <>
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 20, borderWidth: 3, borderColor: '#F4A857' }} />
             <View style={{ position: 'absolute', right: 10, top: 10, width: 26, height: 26, borderRadius: 13, backgroundColor: '#F4A857', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#0A1830', fontSize: 15, fontFamily: F.semi }}>✓</Text>
+              <Text style={{ color: '#0B0B0F', fontSize: 15, fontFamily: F.semi }}>✓</Text>
             </View>
           </>
         )}

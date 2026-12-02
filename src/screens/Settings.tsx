@@ -72,14 +72,14 @@ export default function Settings({ navigation }: Props) {
     <View style={{ width: 62, height: 84, borderRadius: 14, overflow: 'hidden', flexDirection: k === 'System' ? 'row' : 'column' }}>
       {k === 'System' ? (
         <>
-          <View style={{ flex: 1, backgroundColor: '#0A1830' }} />
+          <View style={{ flex: 1, backgroundColor: '#0B0B0F' }} />
           <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />
         </>
       ) : (
-        <View style={{ flex: 1, backgroundColor: k === 'Dark' ? '#0A1830' : '#FFFFFF', padding: 8, gap: 6 }}>
-          <View style={{ height: 8, width: '60%', borderRadius: 4, backgroundColor: k === 'Dark' ? '#F4F8FC' : '#0E2240' }} />
-          <View style={{ height: 5, borderRadius: 3, backgroundColor: k === 'Dark' ? '#2B4468' : '#C9D6E8' }} />
-          <View style={{ height: 5, width: '80%', borderRadius: 3, backgroundColor: k === 'Dark' ? '#2B4468' : '#C9D6E8' }} />
+        <View style={{ flex: 1, backgroundColor: k === 'Dark' ? '#0B0B0F' : '#FFFFFF', padding: 8, gap: 6 }}>
+          <View style={{ height: 8, width: '60%', borderRadius: 4, backgroundColor: k === 'Dark' ? '#F5F5F7' : '#0E2240' }} />
+          <View style={{ height: 5, borderRadius: 3, backgroundColor: k === 'Dark' ? '#3A3A46' : '#C9D6E8' }} />
+          <View style={{ height: 5, width: '80%', borderRadius: 3, backgroundColor: k === 'Dark' ? '#3A3A46' : '#C9D6E8' }} />
           <View style={{ marginTop: 'auto', height: 14, borderRadius: 7, backgroundColor: k === 'Dark' ? '#F4A857' : '#F28C28' }} />
         </View>
       )}
