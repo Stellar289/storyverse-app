@@ -5,6 +5,7 @@ import { AccentKey, Appearance, accentKeys, accents } from '../theme';
 import Avatar from '../components/Avatar';
 import { Grad } from '../components/Grad';
 import { pickPicture } from '../lib/media';
+import { ART } from '../lib/art.generated';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FormModal from '../components/FormModal';
@@ -85,6 +86,8 @@ export default function Profile() {
         <View style={{ height: 190 + insets.top, backgroundColor: t.card2, overflow: 'hidden' }}>
           {app.cover ? (
             <Image source={{ uri: app.cover }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+          ) : ART['hero-profile'] ? (
+            <Image source={ART['hero-profile']} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
           ) : (
             <Grad style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
           )}

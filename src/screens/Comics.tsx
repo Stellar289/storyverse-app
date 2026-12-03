@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Image, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Cover from '../components/Cover';
@@ -9,6 +9,7 @@ import SortFilterSheet from '../components/SortFilterSheet';
 import { COMIC_SHELVES, FreeComic, downloadComic, searchComics } from '../lib/freecomics';
 import { loadBooks } from '../lib/store';
 import { colorFor } from '../lib/gutenberg';
+import { ART } from '../lib/art.generated';
 import { F, useTheme } from '../theme';
 
 // Free comics: browse, download and read. Everything here is openly shared on the Internet Archive.

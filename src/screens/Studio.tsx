@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { loadApp } from '../lib/settings';
 import { Status, Summary, ago, createProject, getDaily, importProject, listProjects } from '../lib/studio';
 import { DownloadIcon } from '../components/Icons';
 import { Grad } from '../components/Grad';
+import { ART } from '../lib/art.generated';
 import { F, useTheme } from '../theme';
 
 export const GENRE_OPTIONS = ['Fantasy', 'Romance', 'Sci-Fi', 'Mystery', 'Adventure', 'Horror', 'Drama', 'Other'];
@@ -102,6 +103,7 @@ export default function Studio() {
           <FocusCarousel items={items} itemWidth={176} itemHeight={236} onPress={(i) => nav.navigate('Project', { pid: i.id })} />
         ) : (
           <Pressable onPress={() => setForm(true)} style={{ margin: 20, padding: 26, borderRadius: 24, backgroundColor: t.card2, alignItems: 'center', overflow: 'hidden' }}>
+            {ART['hero-studio'] ? <Image source={ART['hero-studio']} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.45 }} /> : null}
             <View style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: t.accent, opacity: 0.12, right: -60, top: -90 }} />
             <Text style={{ fontSize: 34 }}>✍</Text>
             <Text style={{ color: t.text, fontSize: 18, fontFamily: F.serifMed, marginTop: 8 }}>Your first story starts here</Text>
