@@ -1,12 +1,15 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import FormModal from '../components/FormModal';
 import Ring from '../components/Ring';
 import { loadApp } from '../lib/settings';
-import { Status, Summary, ago, createProject, getDaily, listProjects } from '../lib/studio';
+import { Status, Summary, ago, createProject, getDaily, importProject, listProjects } from '../lib/studio';
+import { DownloadIcon } from '../components/Icons';
+import { Grad } from '../components/Grad';
 import { F, useTheme } from '../theme';
 
 export const GENRE_OPTIONS = ['Fantasy', 'Romance', 'Sci-Fi', 'Mystery', 'Adventure', 'Horror', 'Drama', 'Other'];
@@ -18,6 +21,20 @@ export default function Studio() {
   const [list, setList] = useState<Summary[]>([]);
   const [daily, setDaily] = useState(0);
   const [form, setForm] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const importStory = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
+      if (res.canceled || !res.assets?.length) return;
+      setImporting(true);
+      const p = await importProject(res.assets[0].uri, res.assets[0].name);
+      nav.navigate('Project', { pid: p.id });
+    } catch (e: any) {
+      Alert.alert('Could not import', e?.message ?? 'Something went wrong.');
+    } finally {
+      setImporting(false);
+    }
+  };
   const [goal, setGoal] = useState(500);
 
   useFocusEffect(useCallback(() => {
@@ -91,6 +108,18 @@ export default function Studio() {
             <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 6, textAlign: 'center' }}>Everything about a story stays inside its own workspace.</Text>
           </Pressable>
         )}
+
+        <Pressable onPress={importStory} disabled={importing} style={{ marginHorizontal: 20, marginBottom: 18, borderRadius: 22, overflow: 'hidden' }}>
+          <Grad style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
+            <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+              {importing ? <ActivityIndicator color={t.accentText} /> : <DownloadIcon color={t.accentText} size={24} />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.accentText, fontSize: 16, fontFamily: F.semi }}>Import a story you already have</Text>
+              <Text style={{ color: t.accentText, opacity: 0.85, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>Word, TXT, EPUB, Markdown and more. Keep writing with characters, world, plot and the assistant.</Text>
+            </View>
+          </Grad>
+        </Pressable>
 
         {/* Tools */}
         <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi, marginHorizontal: 20, marginTop: items.length ? 0 : 6 }}>Build your story</Text>

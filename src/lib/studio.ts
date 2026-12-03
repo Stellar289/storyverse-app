@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { coverColors } from '../theme';
+import { parseFile } from './importer';
 
 export type Status = 'Idea' | 'Outline' | 'Draft';
 export type ChapterStatus = 'Planned' | 'Writing' | 'Done';
@@ -109,6 +110,26 @@ export async function createProject(title: string, genre: string, status: Status
     goal: 60000, createdAt: Date.now(), updatedAt: Date.now(),
     chapters: [{ id: uid(), title: 'Chapter 1', text: '', status: 'Writing' }],
     characters: [], places: [], notes: [], dismissed: [],
+    overview: { ...emptyOverview }, plot: [], timeline: [], research: [], saved: [],
+  };
+  await saveProject(p);
+  return p;
+}
+
+// Turns an existing document (DOCX, DOC, ODT, RTF, TXT, EPUB, Markdown, HTML) into a Studio project so the writer can continue it.
+export async function importProject(uri: string, name: string): Promise<Project> {
+  const parsed = await parseFile(uri, name);
+  const chapters: SChapter[] = parsed.chapters.map((c, i, all) => ({
+    id: uid(),
+    title: c.title || `Chapter ${i + 1}`,
+    text: c.paras.join('\n\n'),
+    status: i === all.length - 1 ? 'Writing' : 'Done',
+  }));
+  const p: Project = {
+    id: uid(), title: parsed.title || 'Imported story', genre: 'General', status: 'Draft',
+    color: coverColors[Math.floor(Math.random() * coverColors.length)],
+    goal: 60000, createdAt: Date.now(), updatedAt: Date.now(),
+    chapters, characters: [], places: [], notes: [], dismissed: [],
     overview: { ...emptyOverview }, plot: [], timeline: [], research: [], saved: [],
   };
   await saveProject(p);

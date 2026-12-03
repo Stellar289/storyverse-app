@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Genre } from '../lib/genres';
 import { F, useTheme } from '../theme';
 
@@ -8,22 +9,18 @@ type Props = { genre: Genre; onPress: () => void; selected?: boolean; half?: boo
 // A genre banner: the picture when there is one, otherwise a colored tile.
 export default function GenreCard({ genre, onPress, selected, half }: Props) {
   const t = useTheme();
-  const src = genre.image ? Image.resolveAssetSource(genre.image) : null;
-  const ratio = src ? src.width / src.height : 2.6;
   return (
     <Pressable onPress={onPress} style={{ width: half ? '48%' : '100%' }}>
-      <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: genre.color }}>
-        {genre.image ? (
-          <Image source={genre.image} resizeMode="cover" style={{ width: '100%', aspectRatio: ratio }} />
-        ) : (
-          <View style={{ aspectRatio: ratio, padding: 14, justifyContent: 'flex-end' }}>
-            <Text style={{ color: '#fff', fontSize: 15, fontFamily: F.semi }}>{genre.name}</Text>
-          </View>
-        )}
+      <View style={{ borderRadius: 34, overflow: 'hidden', backgroundColor: genre.color, aspectRatio: 2.6 }}>
+        {genre.image ? <Image source={genre.image} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%' }} /> : null}
+        <LinearGradient colors={['rgba(0,0,0,0.05)', 'rgba(0,0,0,0.5)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }}>
+          <Text numberOfLines={1} style={{ color: '#fff', fontSize: 16, fontFamily: F.semi, textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{genre.name}</Text>
+        </View>
         {selected && (
           <>
-            <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 20, borderWidth: 3, borderColor: t.accent }} />
-            <View style={{ position: 'absolute', right: 10, top: 10, width: 26, height: 26, borderRadius: 13, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 34, borderWidth: 3, borderColor: t.accent }} />
+            <View style={{ position: 'absolute', right: 12, top: '50%', marginTop: -13, width: 26, height: 26, borderRadius: 13, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi }}>✓</Text>
             </View>
           </>
