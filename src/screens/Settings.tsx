@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native';
 import { restoreBackup, shareBackup } from '../lib/backup';
+import { CloudState, backUp, checkToken, cloudState, findExisting, restore, saveToken, signOut } from '../lib/cloud';
 import { dictReady, downloadDict, removeDict } from '../lib/offlinedict';
 import { GlowBar } from '../components/Grad';
 import { Reminder, defaultReminder, loadReminder, setReminder } from '../lib/reminders';
@@ -27,6 +28,16 @@ export default function Settings({ navigation }: Props) {
   const [app, setApp] = useState<AppSettings>(defaultApp);
   const [rem, setRem] = useState<Reminder>(defaultReminder);
   const [working, setWorking] = useState('');
+  const [cloud, setCloud] = useState<CloudState>({ token: '', gist: '', last: 0 });
+  const [tok, setTok] = useState('');
+  const [cloudBusy, setCloudBusy] = useState('');
+  useEffect(() => { cloudState().then(setCloud); }, []);
+  const cloudRun = async (label: string, fn: () => Promise<string>) => {
+    setCloudBusy(label);
+    try { Alert.alert(label, await fn()); } catch (e: any) { Alert.alert('Cloud sync', e?.message ?? 'Something went wrong.'); }
+    setCloud(await cloudState());
+    setCloudBusy('');
+  };
   const [dictOn, setDictOn] = useState(false);
   const [dictPct, setDictPct] = useState<number | null>(null);
   useEffect(() => { dictReady().then(setDictOn); }, []);
@@ -281,6 +292,47 @@ export default function Settings({ navigation }: Props) {
           </Pressable>
         </Card>
 
+        <Head icon={<SlidersIcon color={t.accent} />} title="Cloud sync" sub="Free, private, on your own GitHub" />
+        <Card>
+          {cloud.token ? (
+            <>
+              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Connected</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 4, lineHeight: 18 }}>
+                {cloud.last ? `Last sync: ${new Date(cloud.last).toLocaleString()}` : 'Nothing synced yet.'} Your stories, notes, words, shelves, goals and imported books are copied to a private page only you can open. Library books you downloaded are fetched again on the other phone.
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+                <Pressable disabled={!!cloudBusy} onPress={() => cloudRun('Backed up', async () => `${await backUp()} items saved to your cloud copy.`)} style={{ paddingHorizontal: 20, height: 42, borderRadius: 21, backgroundColor: t.accent, justifyContent: 'center' }}>
+                  <Text style={{ color: t.accentText, fontFamily: F.semi, fontSize: 14 }}>{cloudBusy === 'Backed up' ? 'Saving…' : 'Back up now'}</Text>
+                </Pressable>
+                <Pressable disabled={!!cloudBusy} onPress={() => Alert.alert('Restore from cloud?', 'This replaces the stories and notes on this phone with the cloud copy.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Restore', onPress: () => cloudRun('Restored', async () => `${await restore()} items restored. Close and reopen the app to see everything.`) }])} style={{ paddingHorizontal: 20, height: 42, borderRadius: 21, backgroundColor: t.card2, justifyContent: 'center' }}>
+                  <Text style={{ color: t.text, fontFamily: F.semi, fontSize: 14 }}>Restore</Text>
+                </Pressable>
+                <Pressable onPress={async () => { await signOut(); setCloud(await cloudState()); }} style={{ paddingHorizontal: 14, height: 42, justifyContent: 'center' }}>
+                  <Text style={{ color: t.link, fontFamily: F.med, fontSize: 13 }}>Disconnect</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Keep your data safe and move it between phones</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 6, lineHeight: 19 }}>
+                1. Open github.com on your phone and sign in (free account).{'\n'}2. Settings, Developer settings, Personal access tokens, Tokens (classic), Generate new token.{'\n'}3. Tick only the “gist” permission, create it and copy the token.{'\n'}4. Paste it below. On a second phone, paste the same token and tap Restore.
+              </Text>
+              <TextInput value={tok} onChangeText={setTok} placeholder="Paste your token" placeholderTextColor={t.muted} autoCapitalize="none" autoCorrect={false} secureTextEntry
+                style={{ marginTop: 12, height: 46, borderRadius: 14, backgroundColor: t.card2, color: t.text, paddingHorizontal: 14, fontFamily: F.reg }} />
+              <Pressable disabled={!tok.trim() || !!cloudBusy} onPress={() => cloudRun('Connected', async () => {
+                const who = await checkToken(tok.trim());
+                await saveToken(tok.trim());
+                const found = await findExisting(tok.trim());
+                setTok('');
+                return `Signed in as ${who}. ${found ? 'An earlier cloud copy was found. Tap Restore to load it.' : 'Tap Back up now to make the first copy.'}`;
+              })} style={{ alignSelf: 'flex-start', marginTop: 12, paddingHorizontal: 22, height: 42, borderRadius: 21, backgroundColor: tok.trim() ? t.accent : t.card2, justifyContent: 'center' }}>
+                <Text style={{ color: tok.trim() ? t.accentText : t.muted, fontFamily: F.semi, fontSize: 14 }}>{cloudBusy ? 'Checking…' : 'Connect'}</Text>
+              </Pressable>
+            </>
+          )}
+        </Card>
+
         <Head icon={<LibraryIcon color={t.accent} />} title="Offline dictionary" sub="Look up words with no internet" />
         <Card>
           <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>{dictOn ? 'Installed on this phone' : 'Not downloaded yet'}</Text>
@@ -310,7 +362,6 @@ export default function Settings({ navigation }: Props) {
         <Head icon={<InfoIcon color={t.accent} />} title="Coming soon" sub="On the roadmap, not in this version" />
         <Card>
           {[
-            ['Sign in and sync', 'Keep your library on several devices (needs an online account service)'],
             ['Reading PDFs inside the app', 'PDFs open in your phone’s PDF app for now. EPUB, DOCX, DOC, ODT, RTF, TXT, HTML, Markdown and CBZ read in the app'],
             ['Community', 'Share stories, reading groups, beta readers'],
           ].map(([a, b], i) => (
