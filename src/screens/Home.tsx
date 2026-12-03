@@ -7,6 +7,7 @@ import Cover from '../components/Cover';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import Ring from '../components/Ring';
 import Avatar from '../components/Avatar';
+import AuthorAvatar from '../components/AuthorAvatar';
 import { ComicsIcon, CreateIcon, DownloadIcon, MarkerIcon, SearchIcon } from '../components/Icons';
 import { Grad } from '../components/Grad';
 import { AuthorInfo, topAuthors } from '../lib/catalog';
@@ -245,6 +246,22 @@ export default function Home() {
               {r.books.map((b) => (
                 <Pressable key={b.id} onPress={() => nav.navigate('Details', { book: b })} style={{ width: 112 }}>
                   <Cover title={shortTitle(b.title)} author={authorName(b)} color={colorFor(b.id)} url={coverUrl(b)} w={112} h={164} radius={16} />
+                  <Text numberOfLines={2} style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 7 }}>{shortTitle(b.title)}</Text>
+                  <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{authorName(b)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        ))}
+
+        {/* Authors */}
+        {authors.length > 0 && (
+          <>
+            {head('Authors to know', 'Tap an author to see their books')}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: 14 }}>
+              {authors.map((a, i) => (
+                <Pressable key={a.name} onPress={() => nav.navigate('Search', { query: a.display, title: a.display })} style={{ width: 78, alignItems: 'center' }}>
+                  <AuthorAvatar name={a.display} color={AVATARS[i % AVATARS.length]} />
                   <Text numberOfLines={2} style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 7 }}>{shortTitle(b.title)}</Text>
                   <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{authorName(b)}</Text>
                 </Pressable>

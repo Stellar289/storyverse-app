@@ -36,7 +36,7 @@ export default function Library() {
   const [minutes, setMinutes] = useState(0);
   const [shelf, setShelf] = useState<string>('All');
   const [sort, setSort] = useState<Sort>('Recent');
-  const [status, setStatus] = useState<Status>('Any');
+  const [rstat, setRstat] = useState<Status>('Any');
   const [source, setSource] = useState<Source>('Any');
   const [sheet, setSheet] = useState(false);
   const [grid, setGrid] = useState(true);
@@ -114,9 +114,9 @@ export default function Library() {
     else if (colls.includes(shelf)) l = l.filter((b) => b.collections?.includes(shelf));
     const s = q.trim().toLowerCase();
     if (s) l = l.filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(s));
-    if (status === 'Finished') l = l.filter((b) => b.finished);
-    else if (status === 'Reading') l = l.filter((b) => !b.finished && progressOf(b) > 0);
-    else if (status === 'Not started') l = l.filter((b) => !b.finished && progressOf(b) === 0);
+    if (rstat === 'Finished') l = l.filter((b) => b.finished);
+    else if (rstat === 'Reading') l = l.filter((b) => !b.finished && progressOf(b) > 0);
+    else if (rstat === 'Not started') l = l.filter((b) => !b.finished && progressOf(b) === 0);
     if (source === 'From catalogue') l = l.filter((b) => !!b.sourceId);
     else if (source === 'Imported') l = l.filter((b) => !b.sourceId);
     const copy = [...l];
@@ -129,7 +129,7 @@ export default function Library() {
     else if (sort === 'Progress') copy.sort((a, b) => progressOf(b) - progressOf(a));
     else copy.sort((a, b) => (b.lastReadAt ?? b.addedAt) - (a.lastReadAt ?? a.addedAt));
     return copy;
-  }, [books, shelf, sort, q, colls, status, source]);
+  }, [books, shelf, sort, q, colls, rstat, source]);
 
   const finished = books.filter((b) => b.finished).length;
   const hours = minutes >= 60 ? `${(minutes / 60).toFixed(1)}h` : `${Math.round(minutes)}m`;
@@ -198,7 +198,7 @@ export default function Library() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 20, marginTop: 16, marginBottom: 10 }}>
           <Pressable onPress={() => setSheet(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <FilterIcon color={t.link} size={18} />
-            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.med }}>Sort: <Text style={{ color: t.link }}>{sort}</Text>{status !== 'Any' || source !== 'Any' ? <Text style={{ color: t.link }}> · filtered</Text> : null}</Text>
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.med }}>Sort: <Text style={{ color: t.link }}>{sort}</Text>{rstat !== 'Any' || source !== 'Any' ? <Text style={{ color: t.link }}> · filtered</Text> : null}</Text>
           </Pressable>
           <Pressable onPress={() => setGrid(!grid)}>
             <Text style={{ color: t.link, fontSize: 13, fontFamily: F.med }}>{grid ? 'Show as list' : 'Show as grid'}</Text>
@@ -313,11 +313,11 @@ export default function Library() {
       </Modal>
       <SortFilterSheet
         visible={sheet} onClose={() => setSheet(false)}
-        onReset={() => { setSort('Recent'); setStatus('Any'); setSource('Any'); }}
-        onChange={(k, v) => { if (k === 'sort') setSort(v as Sort); else if (k === 'status') setStatus(v as Status); else setSource(v as Source); }}
+        onReset={() => { setSort('Recent'); setRstat('Any'); setSource('Any'); }}
+        onChange={(k, v) => { if (k === 'sort') setSort(v as Sort); else if (k === 'status') setRstat(v as Status); else setSource(v as Source); }}
         groups={[
           { key: 'sort', title: 'Sort by', options: [...SORTS], value: sort },
-          { key: 'status', title: 'Reading status', options: [...STATUS], value: status },
+          { key: 'status', title: 'Reading status', options: [...STATUS], value: rstat },
           { key: 'source', title: 'Source', options: [...SOURCE], value: source },
         ]}
       />
