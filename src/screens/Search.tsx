@@ -5,7 +5,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BookRow from '../components/BookRow';
 import { ErrorBox, Loading } from '../components/StateView';
-import { BackIcon, SearchIcon } from '../components/Icons';
+import { BackIcon, FilterIcon, SearchIcon } from '../components/Icons';
+import SortFilterSheet from '../components/SortFilterSheet';
+import { loadBooks } from '../lib/store';
 import { GBook, fetchBooks, fetchUrl } from '../lib/gutenberg';
 import { RootParams } from '../navTypes';
 import { IMAGE_GENRES } from '../lib/genres';
@@ -29,6 +31,20 @@ export default function Search({ route, navigation }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [searched, setSearched] = useState(false);
+  const [sort, setSort] = useState('Relevance');
+  const [hide, setHide] = useState('Show all');
+  const [sheet, setSheet] = useState(false);
+  const [have, setHave] = useState<Set<string>>(new Set());
+  useEffect(() => { loadBooks().then((l) => setHave(new Set(l.map((b) => b.sourceId || '')))); }, []);
+  const view = React.useMemo(() => {
+    let l = items;
+    if (hide === 'Hide mine') l = l.filter((b) => !have.has(`pg${b.id}`));
+    const c = [...l];
+    if (sort === 'Most popular') c.sort((a, b) => b.download_count - a.download_count);
+    else if (sort === 'Title') c.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sort === 'Author') c.sort((a, b) => (a.authors[0]?.name || '').localeCompare(b.authors[0]?.name || ''));
+    return c;
+  }, [items, sort, hide, have]);
   const token = useRef(0);
 
   useEffect(() => {
@@ -124,7 +140,13 @@ export default function Search({ route, navigation }: Props) {
       ) : (
         <FlatList
           style={{ marginTop: 12 }}
-          data={items}
+          data={view}
+          ListHeaderComponent={items.length > 0 ? (
+            <Pressable onPress={() => setSheet(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 6 }}>
+              <FilterIcon color={t.link} size={18} />
+              <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.med }}>Sort: <Text style={{ color: t.link }}>{sort}</Text>{hide !== 'Show all' ? <Text style={{ color: t.link }}> · {hide}</Text> : null}</Text>
+            </Pressable>
+          ) : null}
           keyExtractor={(b) => String(b.id)}
           renderItem={({ item }) => <BookRow book={item} onPress={() => navigation.navigate('Details', { book: item })} />}
           onEndReached={loadMore}
@@ -136,6 +158,15 @@ export default function Search({ route, navigation }: Props) {
           ListFooterComponent={loading && items.length > 0 ? <Loading /> : (loading || topic ? <View style={{ height: 24 }} /> : <ArchiveSection query={query} />)}
         />
       )}
+      <SortFilterSheet
+        visible={sheet} onClose={() => setSheet(false)}
+        onReset={() => { setSort('Relevance'); setHide('Show all'); }}
+        onChange={(k, v) => (k === 'sort' ? setSort(v) : setHide(v))}
+        groups={[
+          { key: 'sort', title: 'Sort by', options: ['Relevance', 'Most popular', 'Title', 'Author'], value: sort },
+          { key: 'hide', title: 'Filter', options: ['Show all', 'Hide mine'], value: hide },
+        ]}
+      />
     </View>
   );
 }

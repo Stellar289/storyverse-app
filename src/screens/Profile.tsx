@@ -1,11 +1,14 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { loadNotes, loadVocab } from '../lib/store';
-import { Appearance } from '../theme';
+import { AccentKey, Appearance, accentKeys, accents } from '../theme';
+import Avatar from '../components/Avatar';
+import { Grad } from '../components/Grad';
+import { pickPicture } from '../lib/media';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FormModal from '../components/FormModal';
-import { SlidersIcon } from '../components/Icons';
+import { CameraIcon, SlidersIcon } from '../components/Icons';
 import Ring from '../components/Ring';
 import { AppSettings, defaultApp, loadApp, saveApp } from '../lib/settings';
 import { getReadingMinutes, lastDays, loadBooks, readingStreak, readingToday } from '../lib/store';
@@ -65,6 +68,14 @@ export default function Profile() {
       ['About and licenses', 'Sources, credits and version', () => nav.navigate('About')],
     ]],
   ];
+  const change = async (kind: 'avatar' | 'cover') => {
+    try {
+      const uri = await pickPicture(kind);
+      if (uri) setApp(await saveApp(kind === 'avatar' ? { avatar: uri } : { cover: uri }));
+    } catch {
+      Alert.alert('Could not use that picture', 'Please try another image.');
+    }
+  };
   const modes: [Appearance, string][] = [['System', 'Auto'], ['Dark', 'Dark'], ['Light', 'Light']];
 
   return (
@@ -72,25 +83,36 @@ export default function Profile() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
         {/* Banner */}
         <View style={{ height: 190 + insets.top, backgroundColor: t.card2, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', width: 320, height: 320, borderRadius: 160, backgroundColor: t.accent, opacity: 0.16, right: -90, top: -130 }} />
-          <View style={{ position: 'absolute', width: 240, height: 240, borderRadius: 120, backgroundColor: t.link, opacity: 0.14, left: -90, bottom: -120 }} />
-          <Pressable onPress={() => nav.navigate('Settings')} hitSlop={12} style={{ position: 'absolute', right: 20, top: insets.top + 14, width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-            <SlidersIcon color={t.text} size={20} />
+          {app.cover ? (
+            <Image source={{ uri: app.cover }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+          ) : (
+            <Grad style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+          )}
+          <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.18)' }} />
+          <Pressable onPress={() => nav.navigate('Settings')} hitSlop={12} style={{ position: 'absolute', right: 20, top: insets.top + 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+            <SlidersIcon color="#fff" size={20} />
+          </Pressable>
+          <Pressable onPress={() => change('cover')} hitSlop={8} style={{ position: 'absolute', left: 20, top: insets.top + 14, flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+            <CameraIcon color="#fff" size={16} />
+            <Text style={{ color: '#fff', fontSize: 12, fontFamily: F.med }}>Cover</Text>
           </Pressable>
         </View>
 
         {/* Avatar and name */}
         <View style={{ alignItems: 'center', marginTop: -54 }}>
-          <View style={{ width: 108, height: 108, borderRadius: 54, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: t.accentText, fontSize: 40, fontFamily: F.semi }}>{app.name.charAt(0).toUpperCase()}</Text>
+          <Pressable onPress={() => change('avatar')} style={{ width: 108, height: 108, borderRadius: 54, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Avatar uri={app.avatar} name={app.name} size={96} />
+            <View style={{ position: 'absolute', right: 4, bottom: 4, width: 30, height: 30, borderRadius: 15, backgroundColor: t.accent, borderWidth: 3, borderColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <CameraIcon color={t.accentText} size={14} />
             </View>
-          </View>
+          </Pressable>
           <Pressable onPress={() => setEdit(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
             <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi }}>{app.name}</Text>
             <Text style={{ color: t.link, fontSize: 13, fontFamily: F.reg }}>Edit</Text>
           </Pressable>
-          <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 2 }}>
+          {!!app.handle && <Text style={{ color: t.link, fontSize: 13, fontFamily: F.med, marginTop: 2 }}>@{app.handle.replace(/^@/, '')}</Text>}
+          {!!app.bio && <Text style={{ color: t.text, fontSize: 14, fontFamily: F.reg, lineHeight: 20, textAlign: 'center', marginTop: 8, marginHorizontal: 32 }}>{app.bio}</Text>}
+          <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 6 }}>
             {streak > 0 ? `${streak} day reading streak` : 'Start a reading streak today'}{since ? ` · Since ${since}` : ''}
           </Text>
         </View>
@@ -148,6 +170,27 @@ export default function Profile() {
           })}
         </View>
 
+        {/* Color theme */}
+        <View style={{ marginHorizontal: 20, marginTop: 12, padding: 16, borderRadius: 22, backgroundColor: t.card }}>
+          <Text style={{ color: t.text, fontSize: 14, fontFamily: F.semi, marginBottom: 12 }}>Color theme</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {accentKeys.map((k: AccentKey) => {
+              const on = app.accent === k;
+              const g = t.mode === 'dark' ? accents[k].dark : accents[k].light;
+              return (
+                <Pressable key={k} onPress={async () => setApp(await saveApp({ accent: k }))} style={{ alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, borderColor: on ? t.text : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                    <Grad colors={g} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
+                      {on && <Text style={{ color: accents[k].onDark, fontSize: 15, fontFamily: F.semi }}>✓</Text>}
+                    </Grad>
+                  </View>
+                  <Text style={{ color: on ? t.text : t.muted, fontSize: 10, fontFamily: F.reg }}>{accents[k].name.split(' ')[0]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
         {groups.map(([title, items]) => (
           <View key={title} style={{ marginHorizontal: 20, marginTop: 22 }}>
             <Text style={{ color: t.muted, fontSize: 11, letterSpacing: 1, fontFamily: F.semi, marginBottom: 8, marginLeft: 4 }}>{title.toUpperCase()}</Text>
@@ -169,9 +212,9 @@ export default function Profile() {
       </ScrollView>
 
       <FormModal
-        visible={edit} title="Your name" fields={[{ key: 'name', label: 'Name' }]} initial={{ name: app.name }}
+        visible={edit} title="Edit profile" fields={[{ key: 'name', label: 'Name' }, { key: 'handle', label: 'Username', placeholder: 'e.g. storyfan' }, { key: 'bio', label: 'Bio', multiline: true, placeholder: 'Tell readers about yourself' }]} initial={{ name: app.name, handle: app.handle, bio: app.bio }}
         onClose={() => setEdit(false)}
-        onSave={async (v) => { setEdit(false); setApp(await saveApp({ name: v.name.trim() })); }}
+        onSave={async (v) => { setEdit(false); setApp(await saveApp({ name: v.name.trim() || app.name, handle: v.handle.trim().replace(/^@/, ''), bio: v.bio.trim() })); }}
       />
     </View>
   );

@@ -11,12 +11,18 @@ import {
 } from '../lib/store';
 import { makeBook, parseFile } from '../lib/importer';
 import { importComic, isComicFile } from '../lib/comics';
+import { FilterIcon } from '../components/Icons';
+import SortFilterSheet from '../components/SortFilterSheet';
 import { F, useTheme } from '../theme';
 
 const BASE = ['All', 'Favorites', 'Saved for later', 'Novels', 'Short stories', 'Poetry', 'Comics', 'Novellas', 'Documents'] as const;
 const CAT_OF: Record<string, Category> = { Novels: 'Novel', 'Short stories': 'Short story', Poetry: 'Poetry', Comics: 'Comic', Novellas: 'Novella', Documents: 'Document' };
-const SORTS = ['Recent', 'Title', 'Author', 'Progress'] as const;
+const SORTS = ['Recent', 'Date added', 'Title A-Z', 'Title Z-A', 'Author', 'Progress', 'Longest', 'Shortest'] as const;
+const STATUS = ['Any', 'Not started', 'Reading', 'Finished'] as const;
+const SOURCE = ['Any', 'From catalogue', 'Imported'] as const;
 type Sort = (typeof SORTS)[number];
+type Status = (typeof STATUS)[number];
+type Source = (typeof SOURCE)[number];
 const WPM = 230;
 
 const progressOf = (b: Book) => (b.chapterCount ? (b.chapter + b.scroll) / b.chapterCount : 0);
@@ -30,6 +36,9 @@ export default function Library() {
   const [minutes, setMinutes] = useState(0);
   const [shelf, setShelf] = useState<string>('All');
   const [sort, setSort] = useState<Sort>('Recent');
+  const [status, setStatus] = useState<Status>('Any');
+  const [source, setSource] = useState<Source>('Any');
+  const [sheet, setSheet] = useState(false);
   const [grid, setGrid] = useState(true);
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
@@ -105,13 +114,22 @@ export default function Library() {
     else if (colls.includes(shelf)) l = l.filter((b) => b.collections?.includes(shelf));
     const s = q.trim().toLowerCase();
     if (s) l = l.filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(s));
+    if (status === 'Finished') l = l.filter((b) => b.finished);
+    else if (status === 'Reading') l = l.filter((b) => !b.finished && progressOf(b) > 0);
+    else if (status === 'Not started') l = l.filter((b) => !b.finished && progressOf(b) === 0);
+    if (source === 'From catalogue') l = l.filter((b) => !!b.sourceId);
+    else if (source === 'Imported') l = l.filter((b) => !b.sourceId);
     const copy = [...l];
-    if (sort === 'Title') copy.sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === 'Title A-Z') copy.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sort === 'Title Z-A') copy.sort((a, b) => b.title.localeCompare(a.title));
+    else if (sort === 'Date added') copy.sort((a, b) => b.addedAt - a.addedAt);
+    else if (sort === 'Longest') copy.sort((a, b) => b.words - a.words);
+    else if (sort === 'Shortest') copy.sort((a, b) => a.words - b.words);
     else if (sort === 'Author') copy.sort((a, b) => a.author.localeCompare(b.author));
     else if (sort === 'Progress') copy.sort((a, b) => progressOf(b) - progressOf(a));
     else copy.sort((a, b) => (b.lastReadAt ?? b.addedAt) - (a.lastReadAt ?? a.addedAt));
     return copy;
-  }, [books, shelf, sort, q, colls]);
+  }, [books, shelf, sort, q, colls, status, source]);
 
   const finished = books.filter((b) => b.finished).length;
   const hours = minutes >= 60 ? `${(minutes / 60).toFixed(1)}h` : `${Math.round(minutes)}m`;
@@ -178,8 +196,9 @@ export default function Library() {
         </ScrollView>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 20, marginTop: 16, marginBottom: 10 }}>
-          <Pressable onPress={() => setSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length])}>
-            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.med }}>Sort: <Text style={{ color: t.link }}>{sort}</Text></Text>
+          <Pressable onPress={() => setSheet(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <FilterIcon color={t.link} size={18} />
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.med }}>Sort: <Text style={{ color: t.link }}>{sort}</Text>{status !== 'Any' || source !== 'Any' ? <Text style={{ color: t.link }}> · filtered</Text> : null}</Text>
           </Pressable>
           <Pressable onPress={() => setGrid(!grid)}>
             <Text style={{ color: t.link, fontSize: 13, fontFamily: F.med }}>{grid ? 'Show as list' : 'Show as grid'}</Text>
@@ -292,6 +311,16 @@ export default function Library() {
           </Pressable>
         </Pressable>
       </Modal>
+      <SortFilterSheet
+        visible={sheet} onClose={() => setSheet(false)}
+        onReset={() => { setSort('Recent'); setStatus('Any'); setSource('Any'); }}
+        onChange={(k, v) => { if (k === 'sort') setSort(v as Sort); else if (k === 'status') setStatus(v as Status); else setSource(v as Source); }}
+        groups={[
+          { key: 'sort', title: 'Sort by', options: [...SORTS], value: sort },
+          { key: 'status', title: 'Reading status', options: [...STATUS], value: status },
+          { key: 'source', title: 'Source', options: [...SOURCE], value: source },
+        ]}
+      />
     </View>
   );
 }

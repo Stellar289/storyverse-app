@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Cover from '../components/Cover';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import Ring from '../components/Ring';
+import Avatar from '../components/Avatar';
 import { SearchIcon } from '../components/Icons';
 import { AuthorInfo, topAuthors } from '../lib/catalog';
 import { GBook, authorName, colorFor, coverUrl, fetchBooks, shortTitle } from '../lib/gutenberg';
@@ -139,8 +140,8 @@ export default function Home() {
               <Text style={{ color: t.text, fontSize: 13, fontFamily: F.semi }}>{streak}</Text>
             </View>
           )}
-          <Pressable onPress={() => nav.navigate('Profile')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: t.accentText, fontSize: 19, fontFamily: F.semi }}>{app.name.charAt(0).toUpperCase()}</Text>
+          <Pressable onPress={() => nav.navigate('Profile')}>
+            <Avatar uri={app.avatar} name={app.name} size={44} />
           </Pressable>
         </View>
 
