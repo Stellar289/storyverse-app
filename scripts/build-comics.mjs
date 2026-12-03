@@ -2,14 +2,14 @@
 // Each row: [id, title, creator, year, file, bytes, category]
 import fs from 'node:fs';
 const UA = { 'User-Agent': 'StoryVerse/0.6 (free reading app; github.com/Stellar289/storyverse-app)' };
-const MAX = 90 * 1024 * 1024;
+const MAX = 45 * 1024 * 1024; // bigger files can run a phone out of memory
 const PD = '(licenseurl:*publicdomain* OR licenseurl:*zero*)';
 const QUERIES = [
   `format:"Comic Book ZIP" AND ${PD} AND (subject:comic OR subject:comics OR subject:"comic books" OR title:comics OR title:comic)`,
   `format:"Comic Book ZIP" AND ${PD} AND (title:"little nemo" OR title:"flash gordon" OR title:"buck rogers" OR title:"golden age")`,
 ];
 // Modern, franchise or non-comic material that is sometimes mislabelled as public domain: never included.
-const DENY = /(deadpool|fantastic four|fables|invincible|marvel|dc comics|batman|superman|spider|x-men|avengers|manga|nintendo|neo geo|trading card|card set|yuru|priest|tekken|strategy guide|manual|magazine|pulp|digital pack|compendium|walking dead|image comics|dark horse|\bmaus\b|hentai|adult|erotic|lust)/i;
+const DENY = /(yogi|zorro|rifleman|deadpool|fantastic four|fables|invincible|marvel|dc comics|batman|superman|spider|x-men|avengers|manga|nintendo|neo geo|trading card|card set|yuru|priest|tekken|strategy guide|manual|magazine|pulp|digital pack|compendium|walking dead|image comics|dark horse|\bmaus\b|hentai|adult|erotic|lust)/i;
 const OK_NOYEAR = /(western|cowboy|roy rogers|gene autry|lone ranger|hopalong|cisco|rocky lane|tim holt|durango|lash larue|zorro|flash gordon|buck rogers|little nemo|green hornet|phantom|mandrake|john wayne|zane grey|rifleman|monte hale|rex allen|big little|pre-?code|adventures into the unknown|rod cameron|buster crabbe|tex ritter|yogi bear|golden age|fawcett)/i;
 const CATS = [
   ['Western', /(western|cowboy|roy rogers|gene autry|lone ranger|hopalong|cisco|rocky lane|tim holt|durango|lash larue|monte hale|rex allen|rifleman|john wayne|zane grey|rod cameron|buster crabbe|tex ritter)/i],
