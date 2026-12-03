@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
+import * as Speech from 'expo-speech';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
@@ -54,6 +55,19 @@ export default function Reader({ route, navigation }: Props) {
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [mList, setMList] = useState(false);
   const [mLabel, setMLabel] = useState('');
+  const [listening, setListening] = useState(false);
+  const listenRef = useRef(false);
+  const stopListen = () => { listenRef.current = false; setListening(false); Speech.stop(); };
+  const listenFrom = (start: number) => {
+    const paras = chapters[idx]?.paras ?? [];
+    listenRef.current = true; setListening(true);
+    const next = (i: number) => {
+      if (!listenRef.current || i >= paras.length) { listenRef.current = false; setListening(false); return; }
+      Speech.speak(paras[i], { onDone: () => next(i + 1), onStopped: () => {}, onError: () => stopListen() });
+    };
+    next(start);
+  };
+  useEffect(() => () => { listenRef.current = false; Speech.stop(); }, []);
   const [toast, setToast] = useState('');
   const [chrome, setChrome] = useState(true);
 
@@ -270,6 +284,12 @@ export default function Reader({ route, navigation }: Props) {
         </View>
       )}
 
+      {listening ? (
+        <Pressable onPress={stopListen} style={{ position: 'absolute', alignSelf: 'center', top: insets.top + 60, backgroundColor: th.btn, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 10 }}>
+          <Text style={{ color: th.btnText, fontFamily: F.semi, fontSize: 13 }}>Listening · tap to stop</Text>
+        </Pressable>
+      ) : null}
+
       {toast ? (
         <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', bottom: insets.bottom + 110, backgroundColor: th.sheet, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10, borderWidth: 1, borderColor: th.border }}>
           <Text style={{ color: th.head, fontFamily: F.med, fontSize: 13 }}>{toast}</Text>
@@ -302,7 +322,10 @@ export default function Reader({ route, navigation }: Props) {
                 <Pressable onPress={() => setMarker(menu, null)} style={{ marginLeft: 'auto' }}><Text style={{ color: th.label, fontFamily: F.med, fontSize: 13 }}>Remove</Text></Pressable>
               ) : null}
             </View>
-            <Pressable onPress={() => { const m = menu; setMenu(null); setSel(m); }} style={{ marginTop: 20, height: 48, borderRadius: 24, backgroundColor: th.btn, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { const m = menu; setMenu(null); if (m !== null) listenFrom(m); }} style={{ marginTop: 16, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: th.ring, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: th.head, fontFamily: F.med, fontSize: 14 }}>Listen from here</Text>
+            </Pressable>
+            <Pressable onPress={() => { const m = menu; setMenu(null); setSel(m); }} style={{ marginTop: 12, height: 48, borderRadius: 24, backgroundColor: th.btn, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: th.btnText, fontFamily: F.semi, fontSize: 15 }}>Look up words, explain or save a quote</Text>
             </Pressable>
           </Pressable>
