@@ -1,12 +1,13 @@
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Genre } from '../lib/genres';
-import { F } from '../theme';
+import { F, useTheme } from '../theme';
 
 type Props = { genre: Genre; onPress: () => void; selected?: boolean; half?: boolean };
 
 // A genre banner: the picture when there is one, otherwise a colored tile.
 export default function GenreCard({ genre, onPress, selected, half }: Props) {
+  const t = useTheme();
   const src = genre.image ? Image.resolveAssetSource(genre.image) : null;
   const ratio = src ? src.width / src.height : 2.6;
   return (
@@ -21,9 +22,9 @@ export default function GenreCard({ genre, onPress, selected, half }: Props) {
         )}
         {selected && (
           <>
-            <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 20, borderWidth: 3, borderColor: '#F4A857' }} />
-            <View style={{ position: 'absolute', right: 10, top: 10, width: 26, height: 26, borderRadius: 13, backgroundColor: '#F4A857', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#0B0B0F', fontSize: 15, fontFamily: F.semi }}>✓</Text>
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 20, borderWidth: 3, borderColor: t.accent }} />
+            <View style={{ position: 'absolute', right: 10, top: 10, width: 26, height: 26, borderRadius: 13, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi }}>✓</Text>
             </View>
           </>
         )}

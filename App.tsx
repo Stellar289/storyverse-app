@@ -32,30 +32,20 @@ import Characters from './src/screens/Characters';
 import World from './src/screens/World';
 import ProjNotes from './src/screens/ProjNotes';
 import { RootParams } from './src/navTypes';
-import { CreateIcon, ExploreIcon, HomeIcon, LibraryIcon, ProfileIcon } from './src/components/Icons';
-import { F, useTheme } from './src/theme';
+import TabBar from './src/components/TabBar';
+import { useTheme } from './src/theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootParams>();
 
 function Tabs() {
-  const t = useTheme();
-  const dark = t.mode === 'dark';
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: dark ? '#101015' : '#FFFFFF', borderTopColor: t.border, height: 68, paddingTop: 8, paddingBottom: 8 },
-        tabBarActiveTintColor: dark ? t.accent : '#1F6FEB',
-        tabBarInactiveTintColor: t.muted,
-        tabBarLabelStyle: { fontSize: 11, fontFamily: F.reg },
-      }}
-    >
-      <Tab.Screen name="Home" component={Home} options={{ tabBarIcon: ({ color }) => <HomeIcon color={color} /> }} />
-      <Tab.Screen name="Explore" component={Discover} options={{ tabBarIcon: ({ color }) => <ExploreIcon color={color} /> }} />
-      <Tab.Screen name="Library" component={Library} options={{ tabBarIcon: ({ color }) => <LibraryIcon color={color} /> }} />
-      <Tab.Screen name="Create" component={Studio} options={{ tabBarIcon: ({ color }) => <CreateIcon color={color} /> }} />
-      <Tab.Screen name="Profile" component={Profile} options={{ tabBarIcon: ({ color }) => <ProfileIcon color={color} /> }} />
+    <Tab.Navigator screenOptions={{ headerShown: false }} tabBar={(p) => <TabBar {...p} />}>
+      <Tab.Screen name="Home" component={Home} />
+      <Tab.Screen name="Explore" component={Discover} />
+      <Tab.Screen name="Library" component={Library} />
+      <Tab.Screen name="Create" component={Studio} />
+      <Tab.Screen name="Profile" component={Profile} />
     </Tab.Navigator>
   );
 }

@@ -97,7 +97,7 @@ export default function Profile() {
 
         {/* Goal ring */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginHorizontal: 20, marginTop: 22, padding: 18, borderRadius: 24, backgroundColor: t.card }}>
-          <Ring progress={pct} color={t.accent} track={t.border}>
+          <Ring progress={pct} color={t.accent} grad={t.grad} track={t.border}>
             <Text style={{ color: t.text, fontSize: 20, fontFamily: F.semi }}>{Math.round(today)}</Text>
             <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>min</Text>
           </Ring>

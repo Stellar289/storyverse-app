@@ -294,7 +294,7 @@ export default function Reader({ route, navigation }: Props) {
                 const on = settings.theme === k;
                 return (
                   <Pressable key={k} onPress={() => changeSettings({ theme: k })} style={{ width: '29%', alignItems: 'center' }}>
-                    <View style={{ height: 46, alignSelf: 'stretch', borderRadius: 12, backgroundColor: bg, borderWidth: 2, borderColor: on ? '#F4A857' : th.border, marginBottom: 6, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ height: 46, alignSelf: 'stretch', borderRadius: 12, backgroundColor: bg, borderWidth: 2, borderColor: on ? th.accent : th.border, marginBottom: 6, alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ color: k === 'custom' ? settings.customText : r.text, fontFamily: F.serif, fontSize: 16 }}>Aa</Text>
                     </View>
                     <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg }}>{r.name}</Text>
@@ -309,13 +309,13 @@ export default function Reader({ route, navigation }: Props) {
                 <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginBottom: 6 }}>Page</Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {SWATCH_BG.map((c) => (
-                    <Pressable key={c} onPress={() => changeSettings({ customBg: c, bgImage: undefined })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customBg === c && !settings.bgImage ? '#F4A857' : th.border }} />
+                    <Pressable key={c} onPress={() => changeSettings({ customBg: c, bgImage: undefined })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customBg === c && !settings.bgImage ? th.accent : th.border }} />
                   ))}
                 </View>
                 <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 12, marginBottom: 6 }}>Text</Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {SWATCH_TEXT.map((c) => (
-                    <Pressable key={c} onPress={() => changeSettings({ customText: c })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customText === c ? '#F4A857' : th.border }} />
+                    <Pressable key={c} onPress={() => changeSettings({ customText: c })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customText === c ? th.accent : th.border }} />
                   ))}
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>

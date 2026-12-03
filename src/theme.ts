@@ -9,36 +9,62 @@ export type Theme = {
   border: string;
   text: string;
   muted: string;
-  accent: string; // main action color (amber in dark, orange in light)
+  accent: string; // main action color (solid)
   accentText: string; // text on top of accent
-  link: string; // sky blue in dark, blue in light
+  link: string; // secondary color for text links and highlights
+  grad: [string, string]; // gradient from light to slightly dim
+  glow: string; // soft glow color
 };
 
-export const dark: Theme = {
-  mode: 'dark',
-  bg: '#0B0B0F',
-  card: '#15151B',
-  card2: '#1E1E26',
-  border: '#272731',
-  text: '#F5F5F7',
-  muted: '#9A9AA8',
-  accent: '#F4A857',
-  accentText: '#0B0B0F',
-  link: '#7AD3F7',
-};
+type Base = Omit<Theme, 'accent' | 'accentText' | 'link' | 'grad' | 'glow'>;
 
-export const light: Theme = {
-  mode: 'light',
-  bg: '#FFFFFF',
-  card: '#F2F6FC',
-  card2: '#EAF1FF',
-  border: '#E2EAF5',
-  text: '#0E2240',
-  muted: '#4A5F7C',
-  accent: '#F28C28',
-  accentText: '#0E2240',
-  link: '#1857C2',
+const darkBase: Base = { mode: 'dark', bg: '#0B0B0F', card: '#15151B', card2: '#1E1E26', border: '#272731', text: '#F5F5F7', muted: '#9A9AA8' };
+const lightBase: Base = { mode: 'light', bg: '#FFFFFF', card: '#F2F6FC', card2: '#EAF1FF', border: '#E2EAF5', text: '#0E2240', muted: '#4A5F7C' };
+
+export type AccentKey = 'blue' | 'violet' | 'emerald' | 'rose' | 'amber' | 'teal';
+type Pal = { name: string; dark: [string, string]; light: [string, string]; onDark: string; onLight: string; linkDark: string; linkLight: string };
+
+// Color themes the reader can pick. Each is a gradient from a light tone to a slightly dimmer one.
+export const accents: Record<AccentKey, Pal> = {
+  blue: { name: 'Ocean Blue', dark: ['#69B4FF', '#3563D8'], light: ['#3B8CF5', '#2850C8'], onDark: '#FFFFFF', onLight: '#FFFFFF', linkDark: '#FFC46B', linkLight: '#B4540A' },
+  violet: { name: 'Violet', dark: ['#B39BFF', '#6D4AE0'], light: ['#8B6CF0', '#5B36CC'], onDark: '#FFFFFF', onLight: '#FFFFFF', linkDark: '#7FE0C0', linkLight: '#0F7A5C' },
+  emerald: { name: 'Emerald', dark: ['#4EE0A2', '#14925F'], light: ['#1FB878', '#0E7A4E'], onDark: '#04130C', onLight: '#FFFFFF', linkDark: '#FFC46B', linkLight: '#B4540A' },
+  rose: { name: 'Rose', dark: ['#FF8FAE', '#D93A68'], light: ['#EF5A86', '#C2285A'], onDark: '#FFFFFF', onLight: '#FFFFFF', linkDark: '#8FD3FF', linkLight: '#1857C2' },
+  amber: { name: 'Sunset', dark: ['#FFC066', '#E8741A'], light: ['#F59A2B', '#D9631A'], onDark: '#1A0E02', onLight: '#FFFFFF', linkDark: '#7AD3F7', linkLight: '#1857C2' },
+  teal: { name: 'Teal', dark: ['#4FE3DC', '#1A8F9E'], light: ['#18B7B0', '#0E7482'], onDark: '#03161A', onLight: '#FFFFFF', linkDark: '#FFC46B', linkLight: '#B4540A' },
 };
+export const accentKeys = Object.keys(accents) as AccentKey[];
+
+const cache = new Map<string, Theme>();
+function build(mode: 'dark' | 'light', key: AccentKey): Theme {
+  const id = mode + key;
+  const hit = cache.get(id);
+  if (hit) return hit;
+  const pal = accents[key];
+  const dk = mode === 'dark';
+  const grad = dk ? pal.dark : pal.light;
+  const th: Theme = {
+    ...(dk ? darkBase : lightBase),
+    accent: dk ? grad[0] : grad[1],
+    accentText: dk ? pal.onDark : pal.onLight,
+    link: dk ? pal.linkDark : pal.linkLight,
+    grad,
+    glow: grad[0] + '55',
+  };
+  cache.set(id, th);
+  return th;
+}
+
+export const dark: Theme = build('dark', 'blue');
+export const light: Theme = build('light', 'blue');
+
+let accentKey: AccentKey = 'blue';
+export const getAccent = () => accentKey;
+export function setAccent(k: AccentKey) {
+  if (!accents[k]) return;
+  accentKey = k;
+  subs.forEach((f) => f());
+}
 
 export type Appearance = 'System' | 'Dark' | 'Light';
 let appearance: Appearance = 'System';
@@ -56,8 +82,9 @@ const subscribe = (f: () => void) => {
 export const useTheme = (): Theme => {
   const system = useColorScheme();
   const pref = useSyncExternalStore(subscribe, getAppearance);
+  const key = useSyncExternalStore(subscribe, getAccent);
   const isLight = pref === 'Light' || (pref === 'System' && system === 'light');
-  return isLight ? light : dark;
+  return build(isLight ? 'light' : 'dark', key);
 };
 
 // Placeholder cover colors until real artwork exists.
@@ -82,8 +109,8 @@ export type ReaderTheme = {
 };
 
 const darkReader = (name: string, bg: string): ReaderTheme => ({
-  name, bg, text: '#D6D6DE', head: '#F5F5F7', label: '#7AD3F7', bar: bg === '#000000' ? '#0A0A0A' : '#121217', border: '#26262F',
-  track: '#26262F', fill: '#F4A857', muted: '#9A9AA8', btn: '#F4A857', btnText: '#0B0B0F', ring: '#3A3A46', accent: '#F4A857',
+  name, bg, text: '#D6D6DE', head: '#F5F5F7', label: '#FFC46B', bar: bg === '#000000' ? '#0A0A0A' : '#121217', border: '#26262F',
+  track: '#26262F', fill: '#69B4FF', muted: '#9A9AA8', btn: '#69B4FF', btnText: '#06121F', ring: '#3A3A46', accent: '#69B4FF',
   sheet: '#15151B', chip: '#1E1E26', dark: true,
 });
 

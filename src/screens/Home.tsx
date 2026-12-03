@@ -186,7 +186,7 @@ export default function Home() {
         {/* Goals */}
         <View style={{ flexDirection: 'row', gap: 12, marginHorizontal: 20, marginTop: 22 }}>
           <Pressable onPress={() => nav.navigate('Library')} style={{ flex: 1, padding: 16, borderRadius: 22, backgroundColor: t.card, alignItems: 'center' }}>
-            <Ring progress={readPct} color={t.accent} track={t.border}>
+            <Ring progress={readPct} color={t.accent} grad={t.grad} track={t.border}>
               <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{Math.round(today)}</Text>
               <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>min</Text>
             </Ring>
@@ -194,7 +194,7 @@ export default function Home() {
             <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>goal {app.dailyMinutes} min</Text>
           </Pressable>
           <Pressable onPress={() => nav.navigate('Create')} style={{ flex: 1, padding: 16, borderRadius: 22, backgroundColor: t.card, alignItems: 'center' }}>
-            <Ring progress={writePct} color={t.link} track={t.border}>
+            <Ring progress={writePct} color={t.link} grad={['#FFD58A', '#F08A24']} track={t.border}>
               <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{wrote}</Text>
               <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>words</Text>
             </Ring>

@@ -66,7 +66,7 @@ export default function Studio() {
         {/* Today */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 20, marginTop: 18, padding: 16, borderRadius: 24, backgroundColor: t.card, overflow: 'hidden' }}>
           <View style={{ position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: t.accent, opacity: 0.08, right: -50, top: -70 }} />
-          <Ring progress={pct} color={t.accent} track={t.border}>
+          <Ring progress={pct} color={t.accent} grad={t.grad} track={t.border}>
             <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{daily}</Text>
             <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>words</Text>
           </Ring>
