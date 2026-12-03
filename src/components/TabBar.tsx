@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Keyboard, LayoutChangeEvent, Pressable, Text, View } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { ComicsIcon, CreateIcon, ExploreIcon, HomeIcon, LibraryIcon, ProfileIcon } from './Icons';
@@ -74,7 +75,7 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
           const focused = state.index === i;
           const onPress = () => {
             const ev = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !ev.defaultPrevented) navigation.navigate(route.name as never);
+            if (!focused && !ev.defaultPrevented) { Haptics.selectionAsync().catch(() => {}); navigation.navigate(route.name as never); }
           };
           const onLong = () => navigation.emit({ type: 'tabLongPress', target: route.key });
           return (

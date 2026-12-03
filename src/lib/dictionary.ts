@@ -2,6 +2,7 @@
 // so a word that was looked up once keeps working offline.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HEADERS } from './net';
+import { dictReady, localLookup } from './offlinedict';
 
 export type Meaning = { pos: string; defs: { def: string; example?: string }[]; synonyms: string[] };
 export type Entry = { word: string; phonetic?: string; audio?: string; meanings: Meaning[] };
@@ -11,9 +12,9 @@ export const cleanWord = (w: string) =>
 
 const CACHE = 'dict:';
 
-async function fetchEntry(word: string): Promise<Entry | null> {
+async function fetchEntry(word: string, ms = 12000): Promise<Entry | null> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 12000);
+  const timer = setTimeout(() => ctl.abort(), ms);
   try {
     const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, { signal: ctl.signal, headers: HEADERS });
     if (res.status === 404) return null;
@@ -62,9 +63,10 @@ export async function lookup(raw: string): Promise<LookupResult> {
     if (hit) return { entry: JSON.parse(hit) as Entry, offline: false };
   } catch { /* fall through to the network */ }
   let offline = false;
+  const pack = await dictReady();
   for (const v of variants(word)) {
     try {
-      const e = await fetchEntry(v);
+      const e = await fetchEntry(v, pack ? 4000 : 12000);
       if (e) {
         AsyncStorage.setItem(CACHE + word, JSON.stringify(e)).catch(() => {});
         return { entry: e, offline: false };
@@ -72,6 +74,12 @@ export async function lookup(raw: string): Promise<LookupResult> {
     } catch {
       offline = true;
       break;
+    }
+  }
+  if (pack) {
+    for (const v of variants(word)) {
+      const e = await localLookup(v);
+      if (e) return { entry: e, offline: false };
     }
   }
   return { entry: null, offline };

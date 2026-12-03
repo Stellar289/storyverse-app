@@ -4,7 +4,7 @@ import { F, ReaderTheme } from '../theme';
 import { CloseIcon, CopyIcon, DictIcon, HeadphonesIcon, MarkerIcon, SparkleIcon } from './Icons';
 
 export type PillAction = 'mark' | 'meaning' | 'explain' | 'copy' | 'listen' | 'close';
-type Rect = { x: number; y: number; w: number; h: number };
+type Rect = { x: number; y: number; width: number; height: number };
 
 type Props = {
   text: string;
@@ -36,8 +36,8 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
     let best = -1; let bd = 1e12;
     rects.current.forEach((r, i) => {
       if (!r) return;
-      const cx = Math.min(Math.max(px, r.x), r.x + r.w);
-      const cy = Math.min(Math.max(py, r.y), r.y + r.h);
+      const cx = Math.min(Math.max(px, r.x), r.x + r.width);
+      const cy = Math.min(Math.max(py, r.y), r.y + r.height);
       const d = (px - cx) ** 2 + (py - cy) ** 2 * 3;
       if (d < bd) { bd = d; best = i; }
     });
@@ -83,10 +83,10 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
   let pillLeft = 0; let pillTop = 0;
   if (range) {
     const a = rects.current[range[0]];
-    let right = a ? a.x + a.w : 0; let left = a ? a.x : 0;
+    let right = a ? a.x + a.width : 0; let left = a ? a.x : 0;
     for (let i = range[0]; i <= range[1]; i++) {
       const r = rects.current[i];
-      if (r && a && Math.abs(r.y - a.y) < 4) { right = Math.max(right, r.x + r.w); left = Math.min(left, r.x); }
+      if (r && a && Math.abs(r.y - a.y) < 4) { right = Math.max(right, r.x + r.width); left = Math.min(left, r.x); }
     }
     const pw = 6 * 50 + 16;
     pillLeft = Math.min(Math.max(0, (left + right) / 2 - pw / 2), Math.max(0, width - pw));

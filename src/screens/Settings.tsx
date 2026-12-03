@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
 import { restoreBackup, shareBackup } from '../lib/backup';
+import { dictReady, downloadDict, removeDict } from '../lib/offlinedict';
+import { GlowBar } from '../components/Grad';
 import { Reminder, defaultReminder, loadReminder, setReminder } from '../lib/reminders';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +27,9 @@ export default function Settings({ navigation }: Props) {
   const [app, setApp] = useState<AppSettings>(defaultApp);
   const [rem, setRem] = useState<Reminder>(defaultReminder);
   const [working, setWorking] = useState('');
+  const [dictOn, setDictOn] = useState(false);
+  const [dictPct, setDictPct] = useState<number | null>(null);
+  useEffect(() => { dictReady().then(setDictOn); }, []);
   useEffect(() => { loadReminder().then(setRem); }, []);
   const [rd, setRd] = useState<ReaderSettings>(defaultSettings);
   const [used, setUsed] = useState<number | null>(null);
@@ -276,12 +281,37 @@ export default function Settings({ navigation }: Props) {
           </Pressable>
         </Card>
 
+        <Head icon={<LibraryIcon color={t.accent} />} title="Offline dictionary" sub="Look up words with no internet" />
+        <Card>
+          <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>{dictOn ? 'Installed on this phone' : 'Not downloaded yet'}</Text>
+          <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 4, lineHeight: 18 }}>
+            Over 100,000 words from Webster’s 1913 dictionary (public domain), about 16 MB. Word lookups use the online dictionary first and this one when you are offline or a word is missing.
+          </Text>
+          {dictPct !== null ? (
+            <View style={{ marginTop: 14 }}>
+              <GlowBar progress={dictPct} height={8} />
+              <Text style={{ color: t.muted, fontSize: 12, marginTop: 6, fontFamily: F.reg }}>Downloading {Math.round(dictPct * 100)}%</Text>
+            </View>
+          ) : (
+            <Pressable
+              onPress={async () => {
+                if (dictOn) { await removeDict(); setDictOn(false); return; }
+                try { setDictPct(0); await downloadDict(setDictPct); setDictOn(true); }
+                catch (e: any) { Alert.alert('Download failed', e?.message ?? 'Please try again.'); }
+                setDictPct(null);
+              }}
+              style={{ alignSelf: 'flex-start', marginTop: 14, paddingHorizontal: 20, height: 42, borderRadius: 21, backgroundColor: dictOn ? t.card2 : t.accent, justifyContent: 'center' }}
+            >
+              <Text style={{ color: dictOn ? t.text : t.accentText, fontFamily: F.semi, fontSize: 14 }}>{dictOn ? 'Remove from phone' : 'Download'}</Text>
+            </Pressable>
+          )}
+        </Card>
+
         <Head icon={<InfoIcon color={t.accent} />} title="Coming soon" sub="On the roadmap, not in this version" />
         <Card>
           {[
             ['Sign in and sync', 'Keep your library on several devices (needs an online account service)'],
-            ['PDF reading', 'PDF files cannot be read yet. EPUB, TXT, HTML, Markdown and CBZ comics work'],
-            ['Offline dictionary', 'Words you look up are saved for offline use. A full built-in dictionary is planned'],
+            ['Reading PDFs inside the app', 'PDFs open in your phone’s PDF app for now. EPUB, DOCX, DOC, ODT, RTF, TXT, HTML, Markdown and CBZ read in the app'],
             ['Community', 'Share stories, reading groups, beta readers'],
           ].map(([a, b], i) => (
             <View key={a} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>

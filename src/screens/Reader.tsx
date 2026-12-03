@@ -12,6 +12,7 @@ import Slider from '../components/Slider';
 import SelectionSheet from '../components/SelectionSheet';
 import SelectableParagraph, { PillAction } from '../components/SelectableParagraph';
 import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { BackIcon, BookmarkIcon, MarkerIcon, SearchIcon } from '../components/Icons';
 import { AiConfig, defaultAi, loadAi } from '../lib/ai';
 import {
@@ -275,7 +276,7 @@ export default function Reader({ route, navigation }: Props) {
               active={selPara === i}
               tint={markerAt(idx, i)?.color}
               onTap={() => { if (selPara !== null) clearSel(); else setChrome((c) => !c); }}
-              onLongPress={() => { setSelPara(i); setSelText(''); setSelFirst(''); setChrome(false); }}
+              onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setSelPara(i); setSelText(''); setSelFirst(''); setChrome(false); }}
               onSelect={(t, f) => { setSelText(t); setSelFirst(f); }}
               onAction={onPill}
               textStyle={{
