@@ -1,6 +1,6 @@
 // Makes the picture banners used in the app (genre tiles, page headers) and saves them in assets/art.
-// 1. It asks the free Pollinations image service for a digital painting of each theme.
-// 2. If that fails, it draws a soft abstract picture instead, so the app always has artwork.
+// It draws each picture itself (layered gradients, glows and silhouettes), so there is no watermark and no limit.
+// Optional: run with AI=1 to try the free Pollinations image service first (it is rate limited and may add a watermark).
 // It also writes src/lib/art.generated.ts, the list the app uses to find the pictures.
 // Pictures that already exist are kept. Delete one (or run with FORCE=1) to make a new one.
 import fs from 'node:fs';
@@ -25,28 +25,104 @@ const ITEMS = [
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const FORCE = process.env.FORCE === '1';
+const FORCE = process.env.FORCE === '1' || process.env.FRESH === '1';
 
-function fallbackSvg(key, w, h, base) {
+// ---- Drawn artwork: layered scenes made from gradients, glows and silhouettes (no watermark, no limits) ----
+function maker(key, w, h) {
   let seed = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const n = parseInt(base.slice(1), 16);
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  const mix = (k) => `rgb(${Math.min(255, Math.round(r * k))},${Math.min(255, Math.round(g * k))},${Math.min(255, Math.round(b * k))})`;
-  let shapes = '';
-  for (let i = 0; i < 9; i++) {
-    const cx = rnd() * w, cy = rnd() * h, rad = (0.18 + rnd() * 0.4) * h;
-    shapes += `<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${rad.toFixed(0)}" fill="${mix(0.6 + rnd() * 1.1)}" opacity="${(0.25 + rnd() * 0.4).toFixed(2)}"/>`;
+  const f = (n) => Number(n).toFixed(1);
+  const stars = (n, maxY = h * 0.7, op = 0.85) => Array.from({ length: n }, () => `<circle cx="${f(rnd() * w)}" cy="${f(rnd() * maxY)}" r="${f(0.6 + rnd() * 1.6)}" fill="#fff" opacity="${f(0.2 + rnd() * op)}"/>`).join('');
+  const glow = (cx, cy, r, c, o = 0.9) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${c}" opacity="${o}" filter="url(#bl)"/>`;
+  const ridge = (base, amp, color, steps = 9, o = 1) => {
+    let d = `M0 ${h} L0 ${f(base)}`;
+    for (let i = 1; i <= steps; i++) d += ` L${f((w * i) / steps)} ${f(base - rnd() * amp)}`;
+    return `<path d="${d} L${w} ${h} Z" fill="${color}" opacity="${o}"/>`;
+  };
+  const skyline = (base, color, minH, maxH, lit) => {
+    let out = ''; let x = -5;
+    while (x < w) {
+      const bw = 18 + rnd() * 38, bh = minH + rnd() * (maxH - minH);
+      out += `<rect x="${f(x)}" y="${f(base - bh)}" width="${f(bw)}" height="${f(bh + 400)}" fill="${color}"/>`;
+      if (lit) for (let k = 0; k < bh / 14; k++) if (rnd() > 0.55) out += `<rect x="${f(x + 4 + rnd() * (bw - 10))}" y="${f(base - bh + 6 + k * 12)}" width="3" height="4" fill="${lit}" opacity="${f(0.4 + rnd() * 0.6)}"/>`;
+      x += bw + 2 + rnd() * 5;
+    }
+    return out;
+  };
+  const sky = (c1, c2, c3) => `<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="0.6" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient>`;
+  const wrap = (defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>${defs}<filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><filter-blur/></filter><filter id="bs"><feGaussianBlur stdDeviation="${f(h / 40)}"/></filter></defs><rect width="${w}" height="${h}" fill="url(#sk)"/>${body}</svg>`.replace('<filter-blur/>', `<feGaussianBlur stdDeviation="${f(h / 11)}"/>`);
+  const castle = (cx, base, scale, color) => {
+    const u = scale;
+    const towers = [[-70, 70, 26], [-40, 105, 30], [0, 140, 36], [42, 100, 30], [74, 68, 24]];
+    let out = `<rect x="${f(cx - 90 * u)}" y="${f(base - 50 * u)}" width="${f(180 * u)}" height="${f(60 * u)}" fill="${color}"/>`;
+    for (const [dx, th, tw] of towers) {
+      const x = cx + dx * u;
+      out += `<rect x="${f(x - (tw / 2) * u)}" y="${f(base - th * u)}" width="${f(tw * u)}" height="${f(th * u)}" fill="${color}"/><polygon points="${f(x - (tw / 2 + 4) * u)},${f(base - th * u)} ${f(x)},${f(base - (th + 34) * u)} ${f(x + (tw / 2 + 4) * u)},${f(base - th * u)}" fill="${color}"/>`;
+    }
+    return out;
+  };
+  return { rnd, f, stars, glow, ridge, skyline, sky, wrap, castle };
+}
+
+function fallbackSvg(key, w, h, base) {
+  const m = maker(key, w, h);
+  const { rnd, f, stars, glow, ridge, skyline, sky, wrap, castle } = m;
+  switch (key) {
+    case 'genre-fantasy':
+      return wrap(sky('#0e1240', '#4b2a86', '#e0689a'), stars(70, h * 0.6) + glow(w * 0.72, h * 0.3, h * 0.2, '#ffe9b8', 0.95) + `<circle cx="${f(w * 0.72)}" cy="${f(h * 0.3)}" r="${f(h * 0.11)}" fill="#fff6de"/>` + ridge(h * 0.72, h * 0.25, '#2a1d5e') + castle(w * 0.36, h * 0.8, h / 300, '#120c33') + ridge(h * 0.9, h * 0.12, '#0b0724'));
+    case 'genre-romance':
+      return wrap(sky('#5a2a6e', '#e0527f', '#ffb86b'), glow(w * 0.5, h * 0.62, h * 0.35, '#ffd27a', 0.9) + `<circle cx="${f(w * 0.5)}" cy="${f(h * 0.62)}" r="${f(h * 0.2)}" fill="#ffe7b0"/>` + `<rect y="${f(h * 0.7)}" width="${w}" height="${f(h * 0.3)}" fill="#7a2b5e" opacity="0.7"/>` + Array.from({ length: 22 }, () => `<circle cx="${f(rnd() * w)}" cy="${f(rnd() * h)}" r="${f(3 + rnd() * 7)}" fill="#ffd1e1" opacity="${f(0.25 + rnd() * 0.5)}"/>`).join(''));
+    case 'genre-sci-fi':
+      return wrap(sky('#04121f', '#0b3b53', '#1f8f8f'), stars(90, h * 0.8) + glow(w * 0.75, h * 0.32, h * 0.3, '#4fe3dc', 0.5) + `<circle cx="${f(w * 0.75)}" cy="${f(h * 0.32)}" r="${f(h * 0.2)}" fill="#1b6f86"/><ellipse cx="${f(w * 0.75)}" cy="${f(h * 0.32)}" rx="${f(h * 0.38)}" ry="${f(h * 0.07)}" fill="none" stroke="#9ff3ee" stroke-width="3" opacity="0.75" transform="rotate(-18 ${f(w * 0.75)} ${f(h * 0.32)})"/>` + skyline(h * 0.95, '#06202c', h * 0.12, h * 0.5, '#7ff7ef') + skyline(h, '#031219', h * 0.08, h * 0.3, '#4fe3dc'));
+    case 'genre-mystery':
+      return wrap(sky('#150a24', '#2d1b4d', '#5a3a7a'), stars(30, h * 0.5, 0.5) + glow(w * 0.2, h * 0.3, h * 0.18, '#ffe8a8', 0.8) + `<circle cx="${f(w * 0.2)}" cy="${f(h * 0.3)}" r="${f(h * 0.07)}" fill="#fff0c8"/>` + skyline(h * 0.9, '#0d0718', h * 0.2, h * 0.6, '#ffd47a') + `<ellipse cx="${f(w * 0.6)}" cy="${f(h * 0.85)}" rx="${f(w * 0.5)}" ry="${f(h * 0.12)}" fill="#bfa8e0" opacity="0.25" filter="url(#bs)"/>`);
+    case 'genre-adventure':
+      return wrap(sky('#3b2a6b', '#ef7b45', '#ffd27a'), glow(w * 0.62, h * 0.55, h * 0.3, '#fff0b0', 0.9) + `<circle cx="${f(w * 0.62)}" cy="${f(h * 0.55)}" r="${f(h * 0.13)}" fill="#fffbe0"/>` + ridge(h * 0.62, h * 0.35, '#b2503a', 8) + ridge(h * 0.78, h * 0.3, '#7a2f35', 10) + ridge(h * 0.92, h * 0.22, '#3d1a2c', 12));
+    case 'genre-humor': {
+      const cols = ['#ffd23f', '#ff6b6b', '#4ecdc4', '#ffffff', '#a06cd5', '#ff9f1c'];
+      let o = '';
+      for (let i = 0; i < 46; i++) {
+        const x = rnd() * w, y = rnd() * h, c = cols[Math.floor(rnd() * cols.length)], s = 8 + rnd() * 22;
+        o += i % 3 === 0 ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(s / 2)}" fill="${c}" opacity="0.9"/>` : i % 3 === 1 ? `<rect x="${f(x)}" y="${f(y)}" width="${f(s)}" height="${f(s / 2.4)}" rx="3" fill="${c}" opacity="0.9" transform="rotate(${f(rnd() * 180)} ${f(x)} ${f(y)})"/>` : `<polygon points="${f(x)},${f(y)} ${f(x + s)},${f(y)} ${f(x + s / 2)},${f(y - s)}" fill="${c}" opacity="0.9" transform="rotate(${f(rnd() * 180)} ${f(x)} ${f(y)})"/>`;
+      }
+      return wrap(sky('#1f9d57', '#3bbf6f', '#a6e36b'), glow(w * 0.3, h * 0.3, h * 0.3, '#fff3a0', 0.6) + o);
+    }
+    case 'genre-horror':
+      return wrap(sky('#07040d', '#2a0c24', '#5a1330'), stars(25, h * 0.4, 0.4) + glow(w * 0.7, h * 0.32, h * 0.3, '#ff5a4a', 0.55) + `<circle cx="${f(w * 0.7)}" cy="${f(h * 0.32)}" r="${f(h * 0.14)}" fill="#ff6b5a"/>` + ridge(h * 0.82, h * 0.15, '#12060f') + `<rect x="${f(w * 0.25)}" y="${f(h * 0.5)}" width="${f(w * 0.16)}" height="${f(h * 0.5)}" fill="#07030a"/><polygon points="${f(w * 0.24)},${f(h * 0.5)} ${f(w * 0.33)},${f(h * 0.3)} ${f(w * 0.42)},${f(h * 0.5)}" fill="#07030a"/><rect x="${f(w * 0.3)}" y="${f(h * 0.62)}" width="9" height="13" fill="#ffb347"/><rect x="${f(w * 0.35)}" y="${f(h * 0.62)}" width="9" height="13" fill="#ffb347"/>` + `<ellipse cx="${f(w * 0.5)}" cy="${f(h * 0.95)}" rx="${f(w * 0.6)}" ry="${f(h * 0.12)}" fill="#d9c4e8" opacity="0.2" filter="url(#bs)"/>`);
+    case 'genre-historical':
+      return wrap(sky('#40290f', '#c47a2c', '#ffd98a'), glow(w * 0.78, h * 0.35, h * 0.3, '#fff0b8', 0.9) + `<circle cx="${f(w * 0.78)}" cy="${f(h * 0.35)}" r="${f(h * 0.11)}" fill="#fff6d6"/>` + ridge(h * 0.75, h * 0.2, '#7a4a1a', 8) + castle(w * 0.3, h * 0.88, h / 260, '#2a1808') + `<rect y="${f(h * 0.88)}" width="${w}" height="${f(h * 0.2)}" fill="#1a0f05"/>`);
+    case 'genre-drama': {
+      let rain = '';
+      for (let i = 0; i < 90; i++) { const x = rnd() * w, y = rnd() * h; rain += `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x - 6)}" y2="${f(y + 22)}" stroke="#bcd0ea" stroke-width="1.2" opacity="${f(0.15 + rnd() * 0.3)}"/>`; }
+      let bokeh = '';
+      for (let i = 0; i < 16; i++) bokeh += `<circle cx="${f(rnd() * w)}" cy="${f(h * 0.5 + rnd() * h * 0.45)}" r="${f(6 + rnd() * 16)}" fill="${['#ffcf70', '#ff8a7a', '#8ad0ff'][i % 3]}" opacity="${f(0.2 + rnd() * 0.35)}" filter="url(#bs)"/>`;
+      return wrap(sky('#0e1624', '#2a3a55', '#58708f'), skyline(h * 0.9, '#0b121d', h * 0.15, h * 0.55, '#ffcf70') + bokeh + rain);
+    }
+    case 'genre-poetry': {
+      let lanterns = '';
+      for (let i = 0; i < 14; i++) { const x = rnd() * w, y = h * 0.1 + rnd() * h * 0.7; lanterns += glow(x, y, 16, '#ffcf70', 0.55) + `<rect x="${f(x - 4)}" y="${f(y - 5)}" width="8" height="10" rx="2" fill="#ffe3a0"/>`; }
+      return wrap(sky('#0a1a33', '#1f4d6b', '#6fb5c9'), stars(50, h * 0.5, 0.6) + glow(w * 0.3, h * 0.28, h * 0.25, '#e8f4ff', 0.7) + `<circle cx="${f(w * 0.3)}" cy="${f(h * 0.28)}" r="${f(h * 0.1)}" fill="#f4faff"/>` + `<rect y="${f(h * 0.68)}" width="${w}" height="${f(h * 0.32)}" fill="#0b2a44" opacity="0.8"/><rect x="${f(w * 0.26)}" y="${f(h * 0.7)}" width="${f(h * 0.09)}" height="${f(h * 0.25)}" fill="#e8f4ff" opacity="0.18" filter="url(#bs)"/>` + lanterns);
+    }
+    case 'hero-discover': {
+      let books = '';
+      for (let i = 0; i < 14; i++) { const x = rnd() * w, y = h * 0.15 + rnd() * h * 0.6, bw = 36 + rnd() * 26, bh = 50 + rnd() * 30; books += `<g transform="rotate(${f(-25 + rnd() * 50)} ${f(x)} ${f(y)})"><rect x="${f(x)}" y="${f(y)}" width="${f(bw)}" height="${f(bh)}" rx="5" fill="${['#2f5fd0', '#69b4ff', '#8c6cf0', '#ffc066', '#ffffff'][i % 5]}" opacity="${f(0.55 + rnd() * 0.4)}"/><rect x="${f(x + 5)}" y="${f(y + 8)}" width="${f(bw * 0.5)}" height="4" rx="2" fill="#fff" opacity="0.7"/></g>`; }
+      return wrap(sky('#0b1a4a', '#1d3d96', '#4c8dd8'), glow(w * 0.5, h * 0.05, h * 0.6, '#9fd0ff', 0.55) + stars(60, h) + books);
+    }
+    case 'hero-studio':
+      return wrap(sky('#120a33', '#3a2a8a', '#7f5af0'), stars(80, h) + glow(w * 0.7, h * 0.3, h * 0.35, '#c8b6ff', 0.6) + Array.from({ length: 9 }, (_, i) => `<g transform="rotate(${f(-20 + i * 9)} ${f(w * 0.2 + i * w * 0.08)} ${f(h * 0.5)})"><rect x="${f(w * 0.2 + i * w * 0.08)}" y="${f(h * (0.2 + (i % 3) * 0.18))}" width="46" height="62" rx="5" fill="#fff" opacity="${f(0.18 + i * 0.05)}"/></g>`).join('') + ridge(h * 0.9, h * 0.1, '#0a0620'));
+    case 'hero-comics': {
+      let dots = '';
+      for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < w; x += 16) dots += `<circle cx="${x}" cy="${y}" r="${f(2 + (x / w) * 4)}" fill="#fff" opacity="0.28"/>`;
+      let burst = `<polygon fill="#ffe14d" points="`;
+      for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, r = (i % 2 ? 0.55 : 0.95) * h * 0.55; burst += `${f(w * 0.68 + Math.cos(a) * r * 1.35)},${f(h * 0.5 + Math.sin(a) * r)} `; }
+      burst += '"/>';
+      return wrap(sky('#c2285a', '#e8486f', '#ff8a5c'), dots + burst + `<polygon fill="#2b1055" opacity="0.9" points="${f(w * 0.05)},${f(h * 0.9)} ${f(w * 0.3)},${f(h * 0.3)} ${f(w * 0.5)},${f(h * 0.9)}"/>`);
+    }
+    case 'hero-profile':
+      return wrap(sky('#0b1a4a', '#2f5fd0', '#8cc4ff'), stars(70, h * 0.6, 0.9) + glow(w * 0.5, h * 0.2, h * 0.4, '#bfe0ff', 0.55) + Array.from({ length: 7 }, (_, i) => `<ellipse cx="${f(rnd() * w)}" cy="${f(h * 0.65 + rnd() * h * 0.3)}" rx="${f(70 + rnd() * 90)}" ry="${f(18 + rnd() * 20)}" fill="#fff" opacity="${f(0.18 + rnd() * 0.25)}" filter="url(#bs)"/>`).join(''));
+    default:
+      return wrap(sky('#0b1a4a', '#2f5fd0', '#8cc4ff'), stars(60));
   }
-  for (let i = 0; i < 40; i++) {
-    shapes += `<circle cx="${(rnd() * w).toFixed(0)}" cy="${(rnd() * h).toFixed(0)}" r="${(1 + rnd() * 2.2).toFixed(1)}" fill="#fff" opacity="${(0.15 + rnd() * 0.5).toFixed(2)}"/>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(1.35)}"/><stop offset="1" stop-color="${mix(0.35)}"/></linearGradient>
-  <filter id="b"><feGaussianBlur stdDeviation="${Math.round(h / 9)}"/></filter></defs>
-  <rect width="${w}" height="${h}" fill="url(#g)"/><g filter="url(#b)">${shapes.split('<circle cx').slice(0, 10).join('<circle cx')}</g>
-  ${shapes.split('<circle cx').slice(10).map((s) => '<circle cx' + s).join('')}
-  </svg>`;
 }
 
 async function ai(prompt, w, h, seed) {
@@ -73,7 +149,8 @@ for (const [key, w, h, prompt, color] of ITEMS) {
   const file = `assets/art/${key}.jpg`;
   if (!FORCE && fs.existsSync(file) && fs.statSync(file).size > 5000) { done.push(key); continue; }
   console.log('making', key);
-  let buf = await ai(prompt, w, h, 11 + done.length);
+  let buf = process.env.AI === '1' ? await ai(prompt, w, h, 11 + done.length) : null;
+  if (buf) { const m = await sharp(buf).metadata(); buf = await sharp(buf).extract({ left: 0, top: 0, width: m.width, height: Math.floor(m.height * 0.9) }).toBuffer(); }
   let how = 'ai';
   if (!buf) { buf = Buffer.from(fallbackSvg(key, w, h, color)); how = 'drawn'; }
   try {
@@ -83,7 +160,7 @@ for (const [key, w, h, prompt, color] of ITEMS) {
   } catch (e) {
     console.log('  could not save', key, String(e).slice(0, 120));
   }
-  await sleep(4000);
+  if (process.env.AI === '1') await sleep(4000);
 }
 console.log(`AI pictures: ${made}, drawn pictures: ${drawn}, total: ${done.length}`);
 const lines = done.map((k) => `  '${k}': require('../../assets/art/${k}.jpg'),`).join('\n');

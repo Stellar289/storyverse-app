@@ -2,7 +2,7 @@
   "expo": {
     "name": "Story Verse",
     "slug": "storyverse",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -10,7 +10,7 @@
     },
     "android": {
       "package": "com.storyverse.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-foreground.png",
         "backgroundColor": "#0B0B0F"

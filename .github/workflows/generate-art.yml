@@ -29,7 +29,7 @@ jobs:
       - run: npm install --no-save --no-package-lock sharp
       - run: node scripts/generate-art.mjs
         env:
-          FORCE: ${{ inputs.force && '1' || '0' }}
+          FORCE: ${{ (inputs.force || github.event_name == 'push') && '1' || '0' }}
       - name: Save the pictures
         run: |
           git config user.name "github-actions[bot]"
