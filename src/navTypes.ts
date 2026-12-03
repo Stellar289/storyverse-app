@@ -17,6 +17,7 @@ export type RootParams = {
   Assistant: { pid: string };
   ProjSearch: { pid: string };
   Comic: { id: string };
+  Comics: undefined;
   Saved: { tab?: 'Words' | 'Quotes' | 'Notes' | 'Favorites' } | undefined;
   AiSetup: undefined;
   About: undefined;

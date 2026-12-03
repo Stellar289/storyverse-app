@@ -14,7 +14,7 @@ import { loadApp } from '../lib/settings';
 import { Book, loadBooks } from '../lib/store';
 import { F, useTheme } from '../theme';
 
-const TABS = ['Discover', 'For You', 'Trending', 'Genres', 'My Library'] as const;
+const TABS = ['Discover', 'For You', 'Trending', 'Genres', 'Comics', 'My Library'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function Discover() {
@@ -111,7 +111,7 @@ export default function Discover() {
         {TABS.map((k) => {
           const on = k === tab;
           return (
-            <Pressable key={k} onPress={() => (k === 'My Library' ? nav.navigate('Library') : setTab(k))}>
+            <Pressable key={k} onPress={() => (k === 'My Library' ? nav.navigate('Library') : k === 'Comics' ? nav.navigate('Comics') : setTab(k))}>
               <Text style={{ fontSize: 14, fontFamily: on ? F.med : F.reg, color: on ? t.text : t.muted, paddingBottom: 8, borderBottomWidth: 2, borderBottomColor: on ? t.accent : 'transparent' }}>{k}</Text>
             </Pressable>
           );

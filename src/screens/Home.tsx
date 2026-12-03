@@ -7,7 +7,8 @@ import Cover from '../components/Cover';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import Ring from '../components/Ring';
 import Avatar from '../components/Avatar';
-import { SearchIcon } from '../components/Icons';
+import { ComicsIcon, CreateIcon, DownloadIcon, MarkerIcon, SearchIcon } from '../components/Icons';
+import { Grad } from '../components/Grad';
 import { AuthorInfo, topAuthors } from '../lib/catalog';
 import { GBook, authorName, colorFor, coverUrl, fetchBooks, shortTitle } from '../lib/gutenberg';
 import { GENRES } from '../lib/genres';
@@ -103,11 +104,11 @@ export default function Home() {
     id: String(b.id), title: shortTitle(b.title), meta: authorName(b), tag: 'Free', color: colorFor(b.id), image: coverUrl(b),
   }));
 
-  const actions: [string, string, string, () => void][] = [
-    ['Upload a book', '⤒', '#2E5AA8', upload],
-    ['Find a book', '⌕', '#1F6F6B', () => nav.navigate('Explore')],
-    ['Start writing', '✎', '#B4452F', () => nav.navigate('Create')],
-    ['Saved words', '❝', '#6B3A82', () => nav.navigate('Saved')],
+  const actions: [string, (p: { color: string; size?: number }) => React.ReactElement, [string, string], () => void][] = [
+    ['Upload a book', DownloadIcon, ['#6FA8FF', '#3B64D6'], upload],
+    ['Free comics', ComicsIcon, ['#FF8FAE', '#D13F6E'], () => nav.navigate('Comics')],
+    ['Start writing', CreateIcon, ['#FFC066', '#E8741A'], () => nav.navigate('Create')],
+    ['Saved words', MarkerIcon, ['#B39BFF', '#6D4AE0'], () => nav.navigate('Saved')],
   ];
 
   const recentActivity: { key: string; icon: string; title: string; sub: string; go: () => void }[] = [
@@ -152,12 +153,12 @@ export default function Home() {
 
         {/* Quick actions */}
         <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginTop: 16 }}>
-          {actions.map(([label, glyph, color, go]) => (
+          {actions.map(([label, Icon, colors, go]) => (
             <Pressable key={label} onPress={go} style={{ flex: 1, alignItems: 'center' }}>
-              <View style={{ width: '100%', aspectRatio: 1, borderRadius: 20, backgroundColor: color, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <View style={{ position: 'absolute', width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(255,255,255,0.14)', right: -20, top: -20 }} />
-                {busy && label === 'Upload a book' ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 26 }}>{glyph}</Text>}
-              </View>
+              <Grad colors={colors} style={{ width: '100%', aspectRatio: 1, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                <View style={{ position: 'absolute', width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(255,255,255,0.16)', right: -20, top: -20 }} />
+                {busy && label === 'Upload a book' ? <ActivityIndicator color="#fff" /> : <Icon color="#fff" size={28} />}
+              </Grad>
               <Text numberOfLines={2} style={{ color: t.text, fontSize: 11.5, fontFamily: F.med, marginTop: 7, textAlign: 'center' }}>{label}</Text>
             </Pressable>
           ))}
@@ -168,9 +169,11 @@ export default function Home() {
           <>
             {head('Continue reading', `${recent.length} in progress`, () => nav.navigate('Library'))}
             <FocusCarousel items={carousel} itemWidth={140} itemHeight={204} onPress={(i) => nav.navigate('Reader', { id: i.id })} />
-            <Pressable onPress={() => nav.navigate('Reader', { id: hero.id })} style={{ marginHorizontal: 20, marginTop: -6, height: 50, borderRadius: 25, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+            <Pressable onPress={() => nav.navigate('Reader', { id: hero.id })} style={{ marginHorizontal: 20, marginTop: -6, height: 50, borderRadius: 25, overflow: 'hidden' }}>
+              <Grad diagonal={false} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
               <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi }}>Continue “{hero.title.length > 24 ? hero.title.slice(0, 24) + '…' : hero.title}”</Text>
               <Text style={{ color: t.accentText, fontSize: 15 }}>→</Text>
+              </Grad>
             </Pressable>
           </>
         ) : (

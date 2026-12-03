@@ -5,6 +5,10 @@ export type Chapter = { title: string; paras: string[] };
 
 export type Bookmark = { chapter: number; scroll: number };
 
+// A marker on one paragraph of a book, with a color and an optional label.
+export type Marker = { id: string; chapter: number; para: number; color: string; label?: string; text: string; createdAt: number };
+export const MARKER_COLORS = ['#FFD54A', '#69B4FF', '#5CD68F', '#FF8FAE', '#B39BFF'];
+
 export const CATEGORIES = ['Novel', 'Short story', 'Poetry', 'Comic', 'Novella', 'Document'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -23,6 +27,7 @@ export type Book = {
   sourceId?: string; // for example pg84 for Project Gutenberg book 84
   coverUrl?: string;
   bookmarks: Bookmark[];
+  markers?: Marker[];
   category?: Category;
   favorite?: boolean;
   later?: boolean; // saved for later

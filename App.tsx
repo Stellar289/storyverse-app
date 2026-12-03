@@ -23,6 +23,7 @@ import IdeaToStory from './src/screens/IdeaToStory';
 import Assistant from './src/screens/Assistant';
 import ProjSearch from './src/screens/ProjSearch';
 import Comic from './src/screens/Comic';
+import Comics from './src/screens/Comics';
 import Onboarding from './src/screens/Onboarding';
 import { loadApp, saveApp } from './src/lib/settings';
 import Studio from './src/screens/Studio';
@@ -85,6 +86,7 @@ export default function App() {
         <Stack.Screen name="AiSetup" component={AiSetup} />
         <Stack.Screen name="About" component={About} />
         <Stack.Screen name="Comic" component={Comic} />
+        <Stack.Screen name="Comics" component={Comics} />
         <Stack.Screen name="Plan" component={Plan} />
         <Stack.Screen name="IdeaToStory" component={IdeaToStory} />
         <Stack.Screen name="Assistant" component={Assistant} />

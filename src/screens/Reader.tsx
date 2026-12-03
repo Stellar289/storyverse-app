@@ -9,10 +9,10 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
 import SelectionSheet from '../components/SelectionSheet';
-import { BackIcon, BookmarkIcon, SearchIcon } from '../components/Icons';
+import { BackIcon, BookmarkIcon, MarkerIcon, SearchIcon } from '../components/Icons';
 import { AiConfig, defaultAi, loadAi } from '../lib/ai';
 import {
-  Book, Chapter, ReaderSettings, addReadingMinutes, defaultSettings, loadBooks, loadChapters,
+  Book, Chapter, MARKER_COLORS, Marker, ReaderSettings, addReadingMinutes, defaultSettings, loadBooks, loadChapters,
   loadSettings, saveSettings, updateBook,
 } from '../lib/store';
 import { F, ReaderThemeKey, readerThemes, resolveReader } from '../theme';
@@ -50,6 +50,10 @@ export default function Reader({ route, navigation }: Props) {
   const [query, setQuery] = useState('');
   const [marks, setMarks] = useState<Book['bookmarks']>([]);
   const [sel, setSel] = useState<number | null>(null);
+  const [menu, setMenu] = useState<number | null>(null);
+  const [markers, setMarkers] = useState<Marker[]>([]);
+  const [mList, setMList] = useState(false);
+  const [mLabel, setMLabel] = useState('');
   const [toast, setToast] = useState('');
   const [chrome, setChrome] = useState(true);
 
@@ -81,7 +85,7 @@ export default function Reader({ route, navigation }: Props) {
       const ch = await loadChapters(id);
       setSettings({ ...defaultSettings, ...s });
       setAi(a);
-      setBook(b); setChapters(ch); setMarks(b.bookmarks ?? []);
+      setBook(b); setChapters(ch); setMarks(b.bookmarks ?? []); setMarkers(b.markers ?? []);
       setIdx(b.chapter); setFrac(b.scroll);
       pending.current = b.scroll;
       latest.current = { idx: b.chapter, frac: b.scroll, total: ch.length, loaded: true };
@@ -148,6 +152,19 @@ export default function Reader({ route, navigation }: Props) {
     setToast(hasMark ? 'Bookmark removed' : 'Bookmark added');
   };
 
+  const saveMarkers = (next: Marker[]) => { setMarkers(next); updateBook(id, { markers: next }); };
+  const markerAt = (c: number, p: number) => markers.find((m) => m.chapter === c && m.para === p);
+  const setMarker = (para: number, color: string | null) => {
+    const old = markerAt(idx, para);
+    let next = markers.filter((m) => m !== old);
+    if (color) {
+      next = [...next, { id: `${Date.now()}`, chapter: idx, para, color, label: mLabel.trim() || old?.label, text: (chapters[idx]?.paras[para] ?? '').slice(0, 220), createdAt: Date.now() }];
+    }
+    saveMarkers(next);
+    setToast(color ? 'Marker saved' : 'Marker removed');
+    setMenu(null); setMLabel('');
+  };
+
   const hits = useMemo<Hit[]>(() => {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
@@ -185,6 +202,7 @@ export default function Reader({ route, navigation }: Props) {
           </Pressable>
           <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
             <Pressable onPress={() => setFind(true)} hitSlop={10}><SearchIcon color={th.head} /></Pressable>
+            <Pressable onPress={() => setMList(true)} hitSlop={10}><MarkerIcon color={th.head} active={markers.length > 0} /></Pressable>
             <Pressable onPress={toggleMark} hitSlop={10}><BookmarkIcon color={th.head} filled={hasMark} /></Pressable>
             <Pressable onPress={() => setPanel(true)} hitSlop={10}>
               <Text style={{ color: accentOn, fontSize: 16, fontFamily: F.med }}>Aa</Text>
@@ -218,8 +236,9 @@ export default function Reader({ route, navigation }: Props) {
           <Text
             key={i}
             onPress={() => setChrome((c) => !c)}
-            onLongPress={() => setSel(i)}
+            onLongPress={() => { setMLabel(markerAt(idx, i)?.label ?? ''); setMenu(i); }}
             style={{
+              backgroundColor: markerAt(idx, i) ? markerAt(idx, i)!.color + '40' : undefined,
               color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
               fontFamily: font, fontWeight: boldish ? '700' : undefined, marginBottom: settings.paraSpacing,
             }}
@@ -228,7 +247,7 @@ export default function Reader({ route, navigation }: Props) {
           </Text>
         ))}
         <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, textAlign: 'center', marginTop: 8 }}>
-          Press and hold a paragraph to look up words, get help or save it
+          Press and hold a paragraph to mark it, look up words or get help
         </Text>
       </ScrollView>
 
@@ -266,6 +285,58 @@ export default function Reader({ route, navigation }: Props) {
           <View style={{ flex: 1, backgroundColor: `rgba(0,0,0,${settings.bgDim})` }}>{content}</View>
         </ImageBackground>
       ) : content}
+
+      {/* Press and hold menu: markers and word help */}
+      <Modal visible={menu !== null} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
+        <Pressable onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: th.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, paddingBottom: insets.bottom + 20 }}>
+            <Text numberOfLines={2} style={{ color: th.muted, fontFamily: F.reg, fontSize: 13, lineHeight: 18 }}>{menu !== null ? ch.paras[menu] : ''}</Text>
+            <Text style={{ color: th.label, fontFamily: F.med, fontSize: 12, letterSpacing: 1, marginTop: 16 }}>MARK THIS PART</Text>
+            <TextInput value={mLabel} onChangeText={setMLabel} placeholder="Add a label (optional)" placeholderTextColor={th.muted}
+              style={{ marginTop: 10, height: 44, borderRadius: 14, backgroundColor: th.chip, color: th.head, paddingHorizontal: 14, fontFamily: F.reg, fontSize: 14 }} />
+            <View style={{ flexDirection: 'row', gap: 14, marginTop: 14, alignItems: 'center' }}>
+              {MARKER_COLORS.map((c) => (
+                <Pressable key={c} onPress={() => menu !== null && setMarker(menu, c)} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c, borderWidth: menu !== null && markerAt(idx, menu)?.color === c ? 3 : 0, borderColor: th.head }} />
+              ))}
+              {menu !== null && markerAt(idx, menu) ? (
+                <Pressable onPress={() => setMarker(menu, null)} style={{ marginLeft: 'auto' }}><Text style={{ color: th.label, fontFamily: F.med, fontSize: 13 }}>Remove</Text></Pressable>
+              ) : null}
+            </View>
+            <Pressable onPress={() => { const m = menu; setMenu(null); setSel(m); }} style={{ marginTop: 20, height: 48, borderRadius: 24, backgroundColor: th.btn, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: th.btnText, fontFamily: F.semi, fontSize: 15 }}>Look up words, explain or save a quote</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* All markers in this book */}
+      <Modal visible={mList} animationType="slide" onRequestClose={() => setMList(false)}>
+        <View style={{ flex: 1, backgroundColor: th.bg, paddingTop: insets.top + 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 12 }}>
+            <Pressable onPress={() => setMList(false)} hitSlop={12}><BackIcon color={th.head} /></Pressable>
+            <View>
+              <Text style={{ color: th.head, fontSize: 20, fontFamily: F.semi }}>Markers</Text>
+              <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg }}>{markers.length} marked {markers.length === 1 ? 'part' : 'parts'} · {marks.length} bookmarks</Text>
+            </View>
+          </View>
+          <FlatList
+            data={[...markers].sort((a, b) => a.chapter - b.chapter || a.para - b.para)}
+            keyExtractor={(m) => m.id}
+            ListEmptyComponent={<Text style={{ color: th.muted, fontFamily: F.reg, textAlign: 'center', marginTop: 50, paddingHorizontal: 40, lineHeight: 20 }}>Nothing marked yet. Press and hold a paragraph while reading to mark it.</Text>}
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => { setMList(false); goTo(item.chapter, chapters[item.chapter]?.paras.length ? item.para / chapters[item.chapter].paras.length : 0); }}
+                style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: th.border }}>
+                <View style={{ width: 5, borderRadius: 3, backgroundColor: item.color }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: th.label, fontFamily: F.med, fontSize: 12 }}>Chapter {item.chapter + 1}{item.label ? ` · ${item.label}` : ''}</Text>
+                  <Text numberOfLines={3} style={{ color: th.text, fontFamily: F.reg, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{item.text}</Text>
+                </View>
+              </Pressable>
+            )}
+          />
+        </View>
+      </Modal>
 
       {/* Press and hold: words, passage help, notes */}
       <SelectionSheet
