@@ -85,7 +85,7 @@ export default function Home() {
       await addBook(b, parsed.chapters);
       nav.navigate('Reader', { id: b.id });
     } catch (e: any) {
-      Alert.alert('Could not import', e?.message ?? 'Something went wrong.');
+      Alert.alert(e?.info ? 'Opened' : 'Could not import', e?.message ?? 'Something went wrong.');
     } finally {
       setBusy(false);
     }

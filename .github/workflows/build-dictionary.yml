@@ -1,0 +1,29 @@
+name: Build offline dictionary
+
+# Makes the downloadable offline dictionary (public-domain Webster's 1913) and puts it in a release called "dictionary".
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/build-dictionary.mjs
+      - .github/workflows/build-dictionary.yml
+
+permissions:
+  contents: write
+
+jobs:
+  dictionary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/build-dictionary.mjs
+      - name: Upload
+        run: |
+          gh release view dictionary >/dev/null 2>&1 || gh release create dictionary --title "Offline dictionary" --notes "Public-domain Webster's 1913 dictionary, split by first letter. Created by the Build offline dictionary workflow."
+          gh release upload dictionary out-dict/*.json --clobber

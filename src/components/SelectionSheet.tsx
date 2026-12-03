@@ -15,13 +15,16 @@ type Props = {
   ai: AiConfig;
   book: { id: string; title: string; author: string };
   chapter: { index: number; title: string };
+  initialTab?: 'passage' | 'words';
+  initialWord?: string;
+  autoRun?: PassageMode;
   onClose: () => void;
   onSaved?: (msg: string) => void;
 };
 
 const split = (p: string) => (p.match(/[^.!?…]+[.!?…]+["”’']?|[^.!?…]+$/g) ?? [p]).map((s) => s.trim()).filter(Boolean);
 
-export default function SelectionSheet({ visible, paragraph, before, th, ai, book, chapter, onClose, onSaved }: Props) {
+export default function SelectionSheet({ visible, paragraph, before, th, ai, book, chapter, initialTab = 'passage', initialWord, autoRun, onClose, onSaved }: Props) {
   const insets = useSafeAreaInsets();
   const sentences = useMemo(() => split(paragraph), [paragraph]);
   const [tab, setTab] = useState<'passage' | 'words'>('passage');
@@ -39,8 +42,10 @@ export default function SelectionSheet({ visible, paragraph, before, th, ai, boo
 
   useEffect(() => {
     if (!visible) return;
-    setTab('passage'); setPicked([]); setExpl(null); setMode(null); setErr(''); setNote(''); setWord(''); setEntry(null); setWState('idle'); setWordExp(null);
+    setTab(initialTab); setPicked([]); setExpl(null); setMode(null); setErr(''); setNote(''); setWord(''); setEntry(null); setWState('idle'); setWordExp(null);
     loadVocab().then((v) => setSaved(v.map((x) => x.word.toLowerCase())));
+    if (initialWord) pickWord(initialWord);
+    if (autoRun) run(autoRun);
     return () => { Speech.stop(); };
   }, [visible, paragraph]);
 
@@ -101,10 +106,14 @@ export default function SelectionSheet({ visible, paragraph, before, th, ai, boo
   const label = { color: th.label, fontSize: 11, letterSpacing: 1, fontFamily: F.semi, marginTop: 16, marginBottom: 8 } as const;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
-      <View style={{ maxHeight: '82%', backgroundColor: th.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
-        <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: th.ring, alignSelf: 'center' }} />
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: th.sheet, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }}>
+          <Pressable onPress={onClose} hitSlop={12} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: th.chip, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: th.head, fontSize: 20, marginTop: -2 }}>‹</Text>
+          </Pressable>
+          <Text style={{ color: th.head, fontFamily: F.semi, fontSize: 17, marginLeft: 12 }}>{tab === 'words' ? 'Word meaning' : 'Understand this passage'}</Text>
+        </View>
         <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginTop: 14 }}>
           {(['passage', 'words'] as const).map((k) => (
             <Pressable key={k} onPress={() => setTab(k)} style={chip(tab === k)}>

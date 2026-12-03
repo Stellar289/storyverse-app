@@ -109,3 +109,13 @@ export const InfoIcon = ({ color, size = 22 }: P) => (
     <Path d="M12 11v5M12 8h.01" />
   </Svg>
 );
+
+export const SparkleIcon = ({ color, size = 24 }: P) =>
+  w24(color, size, <><Path d="M11 4l1.7 4.6L17.3 10l-4.6 1.7L11 16.3 9.3 11.7 4.7 10l4.6-1.4z" /><Path d="M18 15l.7 1.8 1.8.7-1.8.7L18 20l-.7-1.8-1.8-.7 1.8-.7z" /></>);
+export const DictIcon = ({ color, size = 24 }: P) =>
+  w24(color, size, <><Path d="M6 4.5h10.5A1.5 1.5 0 0 1 18 6v13.5H7.5A1.5 1.5 0 0 1 6 18z" /><Path d="M6 18a1.5 1.5 0 0 0 1.5 1.5M9.5 9l1.8 5M13.1 9l-1.8 5M10 12.2h2.6" /></>);
+export const CopyIcon = ({ color, size = 24 }: P) =>
+  w24(color, size, <><Path d="M9 9h8.5a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H9A1.5 1.5 0 0 1 7.5 19v-8.5A1.5 1.5 0 0 1 9 9z" /><Path d="M15 6.5V5.5A1.5 1.5 0 0 0 13.5 4H6A1.5 1.5 0 0 0 4.5 5.5V13A1.5 1.5 0 0 0 6 14.5h1.5" /></>);
+export const QuoteIcon = ({ color, size = 24 }: P) =>
+  w24(color, size, <><Path d="M5 17.5c0-4 1.2-7 4.5-9M5 17.5h4v-4H5zM14 17.5c0-4 1.2-7 4.5-9M14 17.5h4v-4h-4z" /></>);
+export const CloseIcon = ({ color, size = 24 }: P) => w24(color, size, <Path d="M6 6l12 12M18 6L6 18" />, 2);

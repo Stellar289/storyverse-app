@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system';
 import JSZip from 'jszip';
 import { Book, Chapter, guessCategory } from './store';
 import { coverColors } from '../theme';
+import { openPdf } from './pdf';
 
 export type Parsed = { title: string; author: string; chapters: Chapter[] };
 
@@ -177,6 +178,114 @@ function parseMarkdown(raw: string, fileTitle: string): Parsed {
   return { title, author: 'Unknown author', chapters };
 }
 
+// ---------- DOCX, ODT, RTF, DOC ----------
+
+const xmlText = (x: string) => decode(x.replace(/<w:tab\/>/g, ' ').replace(/<w:br\/>/g, ' ').replace(/<[^>]+>/g, ''));
+
+function chaptersFromParas(items: { text: string; heading: boolean }[]): Chapter[] {
+  const chapters: Chapter[] = [];
+  let cur: Chapter = { title: '', paras: [] };
+  const flush = () => { if (cur.paras.length) chapters.push({ title: cur.title || `Part ${chapters.length + 1}`, paras: cur.paras }); };
+  for (const it of items) {
+    if (it.heading && it.text.length < 120) { flush(); cur = { title: it.text, paras: [] }; }
+    else cur.paras.push(it.text);
+  }
+  flush();
+  // no headings: cut long text into parts
+  if (chapters.length === 1 && chapters[0].paras.join(' ').length > 12000 && !chapters[0].title.match(/\D/)) return splitLong(chapters[0].paras);
+  if (chapters.length === 1 && chapters[0].title === 'Part 1') return splitLong(chapters[0].paras);
+  return chapters;
+}
+
+function splitLong(paras: string[]): Chapter[] {
+  const out: Chapter[] = [];
+  let cur: string[] = []; let size = 0;
+  for (const p of paras) {
+    cur.push(p); size += p.length;
+    if (size > 5000) { out.push({ title: `Part ${out.length + 1}`, paras: cur }); cur = []; size = 0; }
+  }
+  if (cur.length) out.push({ title: `Part ${out.length + 1}`, paras: cur });
+  return out;
+}
+
+async function parseDocx(uri: string, fileTitle: string): Promise<Parsed> {
+  const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+  const zip = await JSZip.loadAsync(b64, { base64: true });
+  const doc = await zip.file('word/document.xml')?.async('string');
+  if (!doc) throw new Error('This Word file could not be read.');
+  const core = (await zip.file('docProps/core.xml')?.async('string')) ?? '';
+  const title = clean(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/i.exec(core)?.[1] ?? '') || fileTitle;
+  const author = clean(/<dc:creator[^>]*>([\s\S]*?)<\/dc:creator>/i.exec(core)?.[1] ?? '') || 'Unknown author';
+  const items: { text: string; heading: boolean }[] = [];
+  for (const m of doc.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)) {
+    const text = xmlText((m[0].match(/<w:t[^>]*>[\s\S]*?<\/w:t>|<w:tab\/>|<w:br\/>/g) ?? []).join('')).replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    const style = /<w:pStyle w:val="([^"]+)"/.exec(m[0])?.[1] ?? '';
+    items.push({ text, heading: /^(heading\s?[12]|title|chapter)/i.test(style) });
+  }
+  if (!items.length) throw new Error('This Word file has no readable text.');
+  return { title, author, chapters: chaptersFromParas(items) };
+}
+
+async function parseOdt(uri: string, fileTitle: string): Promise<Parsed> {
+  const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+  const zip = await JSZip.loadAsync(b64, { base64: true });
+  const doc = await zip.file('content.xml')?.async('string');
+  if (!doc) throw new Error('This document could not be read.');
+  const items: { text: string; heading: boolean }[] = [];
+  for (const m of doc.matchAll(/<text:(h|p)[ >][\s\S]*?<\/text:\1>/g)) {
+    const text = clean(m[0]);
+    if (text) items.push({ text, heading: m[1] === 'h' });
+  }
+  if (!items.length) throw new Error('This document has no readable text.');
+  return { title: fileTitle, author: 'Unknown author', chapters: chaptersFromParas(items) };
+}
+
+function parseRtf(raw: string, fileTitle: string): Parsed {
+  const t = raw
+    .replace(/\{\\\*[^{}]*\}/g, '')
+    .replace(/\\par[d]?\b ?/g, '\n\n')
+    .replace(/\\'([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\u(-?\d+)\??/g, (_, n) => String.fromCharCode(n < 0 ? n + 65536 : Number(n)))
+    .replace(/\\[a-z]+-?\d* ?/gi, '')
+    .replace(/[{}]/g, '');
+  const paras = t.split(/\n\s*\n/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if (!paras.length) throw new Error('This file has no readable text.');
+  return { title: fileTitle, author: 'Unknown author', chapters: splitLong(paras) };
+}
+
+// Old binary Word files (.doc): the text is stored in plain runs. This reads those runs (no pictures or styling).
+async function parseDoc(uri: string, fileTitle: string): Promise<Parsed> {
+  const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+  const bin = atob(b64);
+  const n = bin.length;
+  const good = (c: number) => (c >= 32 && c < 127) || c === 13 || c === 9 || (c >= 160 && c <= 255) || c === 0x2019 || c === 0x201c || c === 0x201d || c === 0x2013 || c === 0x2014 || c === 0x2018 || c === 0x2026;
+  // 8-bit runs
+  const runs8: string[] = [];
+  let cur = '';
+  for (let i = 0; i < n; i++) {
+    const c = bin.charCodeAt(i);
+    if (good(c)) cur += c === 13 ? '\n' : String.fromCharCode(c);
+    else { if (cur.length >= 30) runs8.push(cur); cur = ''; }
+  }
+  if (cur.length >= 30) runs8.push(cur);
+  // 16-bit runs (UTF-16 little endian)
+  const runs16: string[] = [];
+  cur = '';
+  for (let i = 0; i + 1 < n; i += 2) {
+    const c = bin.charCodeAt(i) | (bin.charCodeAt(i + 1) << 8);
+    if (good(c)) cur += c === 13 ? '\n' : String.fromCharCode(c);
+    else { if (cur.length >= 30) runs16.push(cur); cur = ''; }
+  }
+  if (cur.length >= 30) runs16.push(cur);
+  const score = (r: string[]) => r.reduce((a, x) => a + x.length, 0);
+  const pick = score(runs16) > score(runs8) ? runs16 : runs8;
+  const text = pick.join('\n\n').replace(/\u0001|\u0013|\u0014|\u0015/g, '');
+  const paras = text.split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x.length > 2 && /[a-z]{3}/i.test(x));
+  if (paras.join(' ').length < 200) throw new Error('This old .doc file could not be read well. Open it in Word or Google Docs, save it as .docx, and try again.');
+  return { title: fileTitle, author: 'Unknown author', chapters: splitLong(paras) };
+}
+
 // ---------- entry point ----------
 
 export async function parseFile(uri: string, name: string): Promise<Parsed> {
@@ -195,9 +304,21 @@ export async function parseFile(uri: string, name: string): Promise<Parsed> {
     const raw = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
     return parseMarkdown(raw, fileTitle);
   }
-  if (lower.endsWith('.pdf')) throw new Error('PDF reading is coming soon. For now, EPUB, TXT, HTML and Markdown files work.');
+  if (lower.endsWith('.docx') || lower.endsWith('.dotx')) return parseDocx(uri, fileTitle);
+  if (lower.endsWith('.doc')) return parseDoc(uri, fileTitle);
+  if (lower.endsWith('.odt')) return parseOdt(uri, fileTitle);
+  if (lower.endsWith('.rtf')) {
+    const raw = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
+    return parseRtf(raw, fileTitle);
+  }
+  if (lower.endsWith('.pdf')) {
+    await openPdf(uri);
+    const e: any = new Error('The PDF was opened in your phone’s PDF app. Reading PDFs inside the app is still coming.');
+    e.info = true;
+    throw e;
+  }
   if (/\.(cbz|cbr)$/.test(lower)) throw new Error('Comic files (CBZ) are coming soon.');
-  throw new Error('That file type is not supported yet. EPUB, TXT, HTML and Markdown files work.');
+  throw new Error('That file type is not supported yet. EPUB, DOCX, DOC, ODT, RTF, TXT, HTML and Markdown files work.');
 }
 
 export function makeBook(p: Parsed): Book {

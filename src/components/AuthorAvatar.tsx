@@ -14,7 +14,7 @@ export default function AuthorAvatar({ name, size = 68, color }: { name: string;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <Text style={{ color: '#fff', fontSize: size * 0.32, fontFamily: F.semi }}>{name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</Text>
-      {uri ? <Image source={{ uri }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: size, height: size }} /> : null}
+      {uri ? <Image source={{ uri }} resizeMode="cover" onError={() => setUri('')} style={{ position: 'absolute', left: 0, top: 0, width: size, height: size }} /> : null}
     </View>
   );
 }

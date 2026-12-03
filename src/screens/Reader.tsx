@@ -10,6 +10,8 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
 import SelectionSheet from '../components/SelectionSheet';
+import SelectableParagraph, { PillAction } from '../components/SelectableParagraph';
+import * as Clipboard from 'expo-clipboard';
 import { BackIcon, BookmarkIcon, MarkerIcon, SearchIcon } from '../components/Icons';
 import { AiConfig, defaultAi, loadAi } from '../lib/ai';
 import {
@@ -50,7 +52,10 @@ export default function Reader({ route, navigation }: Props) {
   const [find, setFind] = useState(false);
   const [query, setQuery] = useState('');
   const [marks, setMarks] = useState<Book['bookmarks']>([]);
-  const [sel, setSel] = useState<number | null>(null);
+  const [selPara, setSelPara] = useState<number | null>(null);
+  const [selText, setSelText] = useState('');
+  const [selFirst, setSelFirst] = useState('');
+  const [sheet, setSheet] = useState<null | { tab: 'passage' | 'words'; word?: string; run?: 'simple' }>(null);
   const [menu, setMenu] = useState<number | null>(null);
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [mList, setMList] = useState(false);
@@ -172,11 +177,27 @@ export default function Reader({ route, navigation }: Props) {
     const old = markerAt(idx, para);
     let next = markers.filter((m) => m !== old);
     if (color) {
-      next = [...next, { id: `${Date.now()}`, chapter: idx, para, color, label: mLabel.trim() || old?.label, text: (chapters[idx]?.paras[para] ?? '').slice(0, 220), createdAt: Date.now() }];
+      next = [...next, { id: `${Date.now()}`, chapter: idx, para, color, label: mLabel.trim() || old?.label, text: (selText || chapters[idx]?.paras[para] || '').slice(0, 220), createdAt: Date.now() }];
     }
     saveMarkers(next);
     setToast(color ? 'Marker saved' : 'Marker removed');
-    setMenu(null); setMLabel('');
+    setMenu(null); setMLabel(''); clearSel();
+  };
+
+  const clearSel = () => { setSelPara(null); setSelText(''); setSelFirst(''); };
+  const onPill = (a: PillAction) => {
+    if (selPara === null) return;
+    const single = selText.trim().split(/\s+/).length === 1;
+    if (a === 'close') clearSel();
+    else if (a === 'mark') { setMLabel(markerAt(idx, selPara)?.label ?? ''); setMenu(selPara); }
+    else if (a === 'meaning') setSheet({ tab: 'words', word: single ? selFirst : undefined });
+    else if (a === 'explain') setSheet({ tab: 'passage' });
+    else if (a === 'copy') { Clipboard.setStringAsync(selText || ch.paras[selPara] || ''); setToast('Copied'); }
+    else if (a === 'listen') {
+      Speech.stop();
+      Speech.speak(selText || ch.paras[selPara] || '');
+      setToast('Listening…');
+    }
   };
 
   const hits = useMemo<Hit[]>(() => {
@@ -247,21 +268,25 @@ export default function Reader({ route, navigation }: Props) {
           {ch.title}
         </Text>
         {ch.paras.map((p, i) => (
-          <Text
-            key={i}
-            onPress={() => setChrome((c) => !c)}
-            onLongPress={() => { setMLabel(markerAt(idx, i)?.label ?? ''); setMenu(i); }}
-            style={{
-              backgroundColor: markerAt(idx, i) ? markerAt(idx, i)!.color + '40' : undefined,
-              color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
-              fontFamily: font, fontWeight: boldish ? '700' : undefined, marginBottom: settings.paraSpacing,
-            }}
-          >
-            {p}
-          </Text>
+          <View key={i} style={{ marginBottom: settings.paraSpacing, zIndex: selPara === i ? 5 : 0 }}>
+            <SelectableParagraph
+              text={p}
+              th={th}
+              active={selPara === i}
+              tint={markerAt(idx, i)?.color}
+              onTap={() => { if (selPara !== null) clearSel(); else setChrome((c) => !c); }}
+              onLongPress={() => { setSelPara(i); setSelText(''); setSelFirst(''); setChrome(false); }}
+              onSelect={(t, f) => { setSelText(t); setSelFirst(f); }}
+              onAction={onPill}
+              textStyle={{
+                color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
+                fontFamily: font, fontWeight: boldish ? '700' : undefined,
+              }}
+            />
+          </View>
         ))}
         <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, textAlign: 'center', marginTop: 8 }}>
-          Press and hold a paragraph to mark it, look up words or get help
+          Press and hold a paragraph, then drag across the words you want
         </Text>
       </ScrollView>
 
@@ -325,9 +350,6 @@ export default function Reader({ route, navigation }: Props) {
             <Pressable onPress={() => { const m = menu; setMenu(null); if (m !== null) listenFrom(m); }} style={{ marginTop: 16, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: th.ring, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: th.head, fontFamily: F.med, fontSize: 14 }}>Listen from here</Text>
             </Pressable>
-            <Pressable onPress={() => { const m = menu; setMenu(null); setSel(m); }} style={{ marginTop: 12, height: 48, borderRadius: 24, backgroundColor: th.btn, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: th.btnText, fontFamily: F.semi, fontSize: 15 }}>Look up words, explain or save a quote</Text>
-            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -363,14 +385,16 @@ export default function Reader({ route, navigation }: Props) {
 
       {/* Press and hold: words, passage help, notes */}
       <SelectionSheet
-        visible={sel !== null}
-        paragraph={sel !== null ? ch.paras[sel] ?? '' : ''}
-        before={sel !== null && sel > 0 ? ch.paras[sel - 1] : undefined}
+        visible={sheet !== null}
+        paragraph={selPara !== null ? selText || ch.paras[selPara] || '' : ''}
+        before={selPara !== null && selPara > 0 ? ch.paras[selPara - 1] : undefined}
         th={th}
         ai={ai}
         book={{ id: book.id, title: book.title, author: book.author }}
         chapter={{ index: idx, title: ch.title }}
-        onClose={() => setSel(null)}
+        initialTab={sheet?.tab}
+        initialWord={sheet?.word}
+        onClose={() => { setSheet(null); clearSel(); }}
         onSaved={(m) => setToast(m)}
       />
 

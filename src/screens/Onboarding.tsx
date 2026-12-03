@@ -5,15 +5,17 @@ import Animated, {
 } from 'react-native-reanimated';
 import { IMAGE_GENRES } from '../lib/genres';
 import GenreCard from '../components/GenreCard';
+import Cover from '../components/Cover';
+import { mirrorCover } from '../lib/catalog';
 import { F, useTheme } from '../theme';
 
-const COVERS: [string, string][] = [
-  ['#B4452F', 'The Long Dusk'], ['#E8E1CF', 'Salt & Ember'], ['#2E5AA8', 'Paper Cities'],
-  ['#D9A441', 'Northbound'], ['#6B3A82', 'Quiet Hours'], ['#1F6F6B', 'Glass Harbor'],
-  ['#3A7D44', 'Ninth Door'], ['#8A2F4B', 'Wild Orchard'], ['#E8E1CF', 'Tidewater'],
-  ['#2E5AA8', 'Last Lantern'], ['#B4452F', 'Ash Garden'], ['#D9A441', 'Blue Hour'],
+type Tile = [number, string, string, string]; // Gutenberg id, title, author, fallback color
+const COVERS: Tile[] = [
+  [1342, 'Pride and Prejudice', 'Jane Austen', '#B4452F'], [84, 'Frankenstein', 'Mary Shelley', '#2E5AA8'], [2701, 'Moby Dick', 'Herman Melville', '#1F6F6B'],
+  [11, "Alice's Adventures", 'Lewis Carroll', '#6B3A82'], [1661, 'Sherlock Holmes', 'Arthur Conan Doyle', '#3A7D44'], [345, 'Dracula', 'Bram Stoker', '#8A2F4B'],
+  [1513, 'Romeo and Juliet', 'William Shakespeare', '#D9A441'], [98, 'A Tale of Two Cities', 'Charles Dickens', '#2E5AA8'], [174, 'Dorian Gray', 'Oscar Wilde', '#B4452F'],
+  [1400, 'Great Expectations', 'Charles Dickens', '#1F6F6B'], [2554, 'Crime and Punishment', 'Dostoevsky', '#6B3A82'], [74, 'Tom Sawyer', 'Mark Twain', '#3A7D44'],
 ];
-const LIGHT_TEXT = new Set(['#E8E1CF', '#D9A441']);
 
 const rgba = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1), 16);
@@ -26,7 +28,7 @@ const PAGES = [
 ];
 
 // One column of covers that drifts slowly up and down.
-function Column({ tiles, dir, duration, offset }: { tiles: [string, string][]; dir: 1 | -1; duration: number; offset: number }) {
+function Column({ tiles, dir, duration, offset }: { tiles: Tile[]; dir: 1 | -1; duration: number; offset: number }) {
   const y = useSharedValue(0);
   useEffect(() => {
     y.value = withRepeat(withTiming(dir * 90, { duration, easing: Easing.inOut(Easing.sin) }), -1, true);
@@ -34,11 +36,8 @@ function Column({ tiles, dir, duration, offset }: { tiles: [string, string][]; d
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
     <Animated.View style={[{ flex: 1, gap: 14, marginTop: offset }, style]}>
-      {tiles.map(([color, title]) => (
-        <View key={title} style={{ height: 150, borderRadius: 14, backgroundColor: color, padding: 12, justifyContent: 'flex-end', overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.12)', right: -40, top: -40 }} />
-          <Text style={{ color: LIGHT_TEXT.has(color) ? '#0B0B0F' : '#fff', fontSize: 15, fontFamily: 'Literata_500Medium' }}>{title}</Text>
-        </View>
+      {tiles.map(([id, title, author, color]) => (
+        <Cover key={id} title={title} author={author} color={color} url={mirrorCover(id)} w={118} h={168} radius={14} />
       ))}
     </Animated.View>
   );

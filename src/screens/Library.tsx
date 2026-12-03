@@ -65,7 +65,7 @@ export default function Library() {
       await addBook(makeBook(parsed), parsed.chapters);
       await reload();
     } catch (e: any) {
-      Alert.alert('Could not import', e?.message ?? 'Something went wrong.');
+      Alert.alert(e?.info ? 'Opened' : 'Could not import', e?.message ?? 'Something went wrong.');
     } finally {
       setBusy(false);
     }

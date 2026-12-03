@@ -1,0 +1,138 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { PanResponder, Pressable, Text, TextStyle, View } from 'react-native';
+import { F, ReaderTheme } from '../theme';
+import { CloseIcon, CopyIcon, DictIcon, HeadphonesIcon, MarkerIcon, SparkleIcon } from './Icons';
+
+export type PillAction = 'mark' | 'meaning' | 'explain' | 'copy' | 'listen' | 'close';
+type Rect = { x: number; y: number; w: number; h: number };
+
+type Props = {
+  text: string;
+  textStyle: TextStyle;
+  th: ReaderTheme;
+  active: boolean;
+  tint?: string; // marker color
+  onTap: () => void;
+  onLongPress: () => void;
+  onSelect: (text: string, firstWord: string) => void;
+  onAction: (a: PillAction) => void;
+};
+
+const PILL_H = 58;
+
+// A paragraph. A normal one is plain selectable-looking text. After a long press it turns into
+// words you can touch and drag across; a pill of actions floats above the chosen words.
+export default function SelectableParagraph({ text, textStyle, th, active, tint, onTap, onLongPress, onSelect, onAction }: Props) {
+  const words = useMemo(() => text.match(/\S+\s*/g) ?? [], [text]);
+  const rects = useRef<Rect[]>([]);
+  const box = useRef({ x: 0, y: 0 });
+  const wrap = useRef<View>(null);
+  const [range, setRange] = useState<[number, number] | null>(null);
+  const [width, setWidth] = useState(300);
+  const anchor = useRef(-1);
+
+  // index of the word nearest to a point inside the words area
+  const hit = useCallback((px: number, py: number) => {
+    let best = -1; let bd = 1e12;
+    rects.current.forEach((r, i) => {
+      if (!r) return;
+      const cx = Math.min(Math.max(px, r.x), r.x + r.w);
+      const cy = Math.min(Math.max(py, r.y), r.y + r.h);
+      const d = (px - cx) ** 2 + (py - cy) ** 2 * 3;
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }, [words]);
+
+  const commit = (a: number, b: number) => {
+    const lo = Math.min(a, b); const hi = Math.max(a, b);
+    const r: [number, number] = [lo, hi];
+    setRange(r);
+    onSelect(words.slice(lo, hi + 1).join('').trim(), words[lo].trim());
+  };
+
+  // Own responder logic with page coordinates (locationX is relative to the touched child, so it is not used).
+  const responder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: (e) => {
+      const { pageX, pageY } = e.nativeEvent;
+      wrap.current?.measureInWindow((x, y) => {
+        box.current = { x, y };
+        const i = hit(pageX - x, pageY - y);
+        if (i >= 0) { anchor.current = i; commit(i, i); }
+      });
+    },
+    onPanResponderMove: (e) => {
+      const { pageX, pageY } = e.nativeEvent;
+      const i = hit(pageX - box.current.x, pageY - box.current.y);
+      if (i >= 0 && anchor.current >= 0) commit(anchor.current, i);
+    },
+    onPanResponderRelease: () => {},
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [hit, words]);
+
+  if (!active) {
+    return (
+      <Text onPress={onTap} onLongPress={onLongPress} style={[textStyle, tint ? { backgroundColor: tint + '40' } : null]}>{text}</Text>
+    );
+  }
+
+  // where the pill goes: above the first selected word, centered on the selection
+  let pillLeft = 0; let pillTop = 0;
+  if (range) {
+    const a = rects.current[range[0]];
+    let right = a ? a.x + a.w : 0; let left = a ? a.x : 0;
+    for (let i = range[0]; i <= range[1]; i++) {
+      const r = rects.current[i];
+      if (r && a && Math.abs(r.y - a.y) < 4) { right = Math.max(right, r.x + r.w); left = Math.min(left, r.x); }
+    }
+    const pw = 6 * 50 + 16;
+    pillLeft = Math.min(Math.max(0, (left + right) / 2 - pw / 2), Math.max(0, width - pw));
+    pillTop = (a ? a.y : 0) + PILL_H - 56;
+  }
+  const act = (a: PillAction, icon: React.ReactNode, label: string) => (
+    <Pressable key={a} onPress={() => onAction(a)} style={{ width: 50, height: 46, alignItems: 'center', justifyContent: 'center' }}>
+      {icon}
+      <Text style={{ color: th.head, fontSize: 9.5, fontFamily: F.med, marginTop: 3 }}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={{ marginTop: -PILL_H, paddingTop: PILL_H }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <View ref={wrap} collapsable={false} {...responder.panHandlers} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {words.map((w, i) => {
+          const on = !!range && i >= range[0] && i <= range[1];
+          return (
+            <Text
+              key={i}
+              onLayout={(e) => { rects.current[i] = e.nativeEvent.layout; }}
+              style={[textStyle, { backgroundColor: on ? th.accent + '66' : tint ? tint + '40' : 'transparent', marginBottom: 0 }]}
+            >
+              {w}
+            </Text>
+          );
+        })}
+      </View>
+      {range && (
+        <View
+          style={{
+            position: 'absolute', top: pillTop, left: pillLeft, height: 52, borderRadius: 26, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center',
+            backgroundColor: th.sheet, borderWidth: 1, borderColor: th.ring, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 12,
+          }}
+        >
+          {act('mark', <MarkerIcon color={th.head} size={20} />, 'Mark')}
+          {act('meaning', <DictIcon color={th.head} size={20} />, 'Meaning')}
+          {act('explain', <SparkleIcon color={th.head} size={20} />, 'Explain')}
+          {act('copy', <CopyIcon color={th.head} size={20} />, 'Copy')}
+          {act('listen', <HeadphonesIcon color={th.head} size={20} />, 'Listen')}
+          {act('close', <CloseIcon color={th.muted} size={18} />, 'Done')}
+        </View>
+      )}
+      {!range && (
+        <Text style={{ color: th.muted, fontSize: 11, fontFamily: F.reg, marginTop: 4 }}>Touch a word, or drag across words, to select them</Text>
+      )}
+    </View>
+  );
+}
