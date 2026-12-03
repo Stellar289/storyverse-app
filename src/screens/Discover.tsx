@@ -12,6 +12,7 @@ import { GENRES, IMAGE_GENRES } from '../lib/genres';
 import GenreCard from '../components/GenreCard';
 import { loadApp } from '../lib/settings';
 import { Book, loadBooks } from '../lib/store';
+import HeaderAvatar from '../components/HeaderAvatar';
 import { F, useTheme } from '../theme';
 
 const TABS = ['Discover', 'For You', 'Trending', 'Genres', 'Comics', 'My Library'] as const;
@@ -104,7 +105,7 @@ export default function Discover() {
         <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi }}>Story <Text style={{ color: t.link }}>Verse</Text></Text>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Pressable onPress={() => nav.navigate('Search')} hitSlop={10}><SearchIcon color={t.text} /></Pressable>
-          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: t.card2, borderWidth: 2, borderColor: t.link }} />
+          <HeaderAvatar size={38} />
         </View>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20, paddingHorizontal: 20, paddingTop: 18 }}>

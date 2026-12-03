@@ -6,6 +6,7 @@ import Animated, {
 import { IMAGE_GENRES } from '../lib/genres';
 import GenreCard from '../components/GenreCard';
 import Cover from '../components/Cover';
+import { LinearGradient } from 'expo-linear-gradient';
 import { mirrorCover } from '../lib/catalog';
 import { F, useTheme } from '../theme';
 
@@ -126,11 +127,13 @@ export default function Onboarding({ onDone }: { onDone: (genres: string[]) => v
         ))}
       </Animated.View>
       {/* fade from the covers into the page color */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: top - 310, height: 310 }} pointerEvents="none">
-        {Array.from({ length: 14 }).map((_, i) => (
-          <View key={i} style={{ flex: 1, backgroundColor: rgba(t.bg, Math.min(1, (i / 11) ** 1.2)) }} />
-        ))}
-      </View>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[rgba(t.bg, 0), rgba(t.bg, 0.55), rgba(t.bg, 0.92), t.bg]}
+        locations={[0, 0.45, 0.8, 1]}
+        style={{ position: 'absolute', left: 0, right: 0, top: top - 330, height: 332 }}
+      />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: top + 1, bottom: 0, backgroundColor: t.bg }} pointerEvents="none" />
       <View style={{ position: 'absolute', left: 32, right: 32, top: top - 30, alignItems: 'center', width: width - 64 }}>
         {page === 0 && (
           <Animated.Image

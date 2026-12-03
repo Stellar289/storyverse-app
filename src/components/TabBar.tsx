@@ -61,28 +61,44 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
   const activeW = Math.max(ITEM + 40, inner - (n - 1) * ITEM - (n - 1) * 4);
   const dark = t.mode === 'dark';
   if (kb) return null;
-  return (
-    <View style={{ backgroundColor: t.bg, paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) + 4 }}>
+  // Soft halo built from a few stacked rounded layers: a glow in dark mode, a gentle shadow in light mode.
+  const halo = Array.from({ length: 7 }).map((_, i) => {
+    const grow = (i + 1) * 3;
+    const alpha = dark ? 0.045 : 0.035;
+    return (
       <View
-        onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
+        key={i}
+        pointerEvents="none"
         style={{
-          height: H, borderRadius: H / 2, backgroundColor: dark ? '#15151C' : '#F2F6FC', borderWidth: 1, borderColor: dark ? '#262633' : '#DCE6F5',
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8,
-          shadowColor: t.grad[0], shadowOpacity: dark ? 0.25 : 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 10,
+          position: 'absolute', left: -grow, right: -grow, top: -grow + (dark ? 0 : 5), bottom: -grow - (dark ? 0 : 5),
+          borderRadius: H / 2 + grow, backgroundColor: dark ? t.grad[0] : '#1B2A4A', opacity: alpha * (1 + (6 - i) * 0.35),
         }}
-      >
-        {w > 0 && state.routes.map((route, i) => {
-          const focused = state.index === i;
-          const onPress = () => {
-            const ev = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !ev.defaultPrevented) { Haptics.selectionAsync().catch(() => {}); navigation.navigate(route.name as never); }
-          };
-          const onLong = () => navigation.emit({ type: 'tabLongPress', target: route.key });
-          return (
-            <Item key={route.key} name={route.name} focused={focused} color={t.muted} activeColor={t.accentText}
-              width={activeW} onPress={onPress} onLong={onLong} />
-          );
-        })}
+      />
+    );
+  });
+  return (
+    <View pointerEvents="box-none" style={{ backgroundColor: 'transparent', paddingHorizontal: 22, paddingTop: 22, paddingBottom: Math.max(insets.bottom, 8) + 10 }}>
+      <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
+        {halo}
+        <View
+          style={{
+            height: H, borderRadius: H / 2, backgroundColor: dark ? '#15151C' : '#FFFFFF', borderWidth: 1, borderColor: dark ? '#2A2A3A' : '#E4ECF8',
+            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8,
+          }}
+        >
+          {w > 0 && state.routes.map((route, i) => {
+            const focused = state.index === i;
+            const onPress = () => {
+              const ev = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!focused && !ev.defaultPrevented) { Haptics.selectionAsync().catch(() => {}); navigation.navigate(route.name as never); }
+            };
+            const onLong = () => navigation.emit({ type: 'tabLongPress', target: route.key });
+            return (
+              <Item key={route.key} name={route.name} focused={focused} color={t.muted} activeColor={t.accentText}
+                width={activeW} onPress={onPress} onLong={onLong} />
+            );
+          })}
+        </View>
       </View>
     </View>
   );

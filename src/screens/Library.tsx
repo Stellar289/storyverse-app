@@ -11,6 +11,7 @@ import {
 } from '../lib/store';
 import { makeBook, parseFile } from '../lib/importer';
 import { importComic, isComicFile } from '../lib/comics';
+import HeaderAvatar from '../components/HeaderAvatar';
 import { FilterIcon } from '../components/Icons';
 import SortFilterSheet from '../components/SortFilterSheet';
 import { F, useTheme } from '../theme';
@@ -144,8 +145,11 @@ export default function Library() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
-          <Text style={{ color: t.text, fontSize: 30, fontFamily: F.semi }}>Library</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <HeaderAvatar size={42} />
+            <Text style={{ color: t.text, fontSize: 28, fontFamily: F.semi }}>Library</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { setSearching((s) => !s); setQ(''); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
               <SearchIcon color={t.text} size={20} />
             </Pressable>
