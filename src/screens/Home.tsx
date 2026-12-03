@@ -262,24 +262,6 @@ export default function Home() {
               {authors.map((a, i) => (
                 <Pressable key={a.name} onPress={() => nav.navigate('Search', { query: a.display, title: a.display })} style={{ width: 78, alignItems: 'center' }}>
                   <AuthorAvatar name={a.display} color={AVATARS[i % AVATARS.length]} />
-                  <Text numberOfLines={2} style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 7 }}>{shortTitle(b.title)}</Text>
-                  <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{authorName(b)}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        ))}
-
-        {/* Authors */}
-        {authors.length > 0 && (
-          <>
-            {head('Authors to know', 'Tap an author to see their books')}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: 14 }}>
-              {authors.map((a, i) => (
-                <Pressable key={a.name} onPress={() => nav.navigate('Search', { query: a.display, title: a.display })} style={{ width: 78, alignItems: 'center' }}>
-                  <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: AVATARS[i % AVATARS.length], alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#fff', fontSize: 22, fontFamily: F.semi }}>{a.display.split(' ').map((w) => w[0]).slice(0, 2).join('')}</Text>
-                  </View>
                   <Text numberOfLines={2} style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 7, textAlign: 'center' }}>{a.display}</Text>
                   <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>{a.books} books</Text>
                 </Pressable>
