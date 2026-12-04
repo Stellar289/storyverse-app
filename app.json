@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Sxiri",
-    "slug": "storyverse",
+    "slug": "sxiri",
     "version": "0.8.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -9,7 +9,7 @@
       "supportsTablet": false
     },
     "android": {
-      "package": "com.storyverse.app",
+      "package": "com.sxiri.app",
       "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-foreground.png",

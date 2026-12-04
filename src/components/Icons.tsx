@@ -207,7 +207,7 @@ export const ICON_BY_KEY: Record<string, IconC> = {
   overview: ListIcon, characters: PeopleIcon, world: GlobeIcon, plot: RouteIcon, timeline: ClockIcon,
   research: SearchIcon, notes: CreateIcon, saved: HeartIcon, assistant: ChatSparkIcon, search: SearchIcon,
   undo: UndoIcon, redo: RedoIcon, scene: SceneIcon, book: BookOpenIcon, quote: QuoteIcon, pen: NibIcon,
-  flame: FlameIcon, image: ImageIcon, speaker: SpeakerIcon, heart: HeartIcon,
+  flame: FlameIcon, image: ImageIcon, idea: BulbIcon, speaker: SpeakerIcon, heart: HeartIcon,
 };
 export const Glyph = ({ name, color, size = 22 }: { name: string; color: string; size?: number }) => {
   const C = ICON_BY_KEY[name] ?? SparkleIcon;

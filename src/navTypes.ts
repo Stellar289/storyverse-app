@@ -5,7 +5,7 @@ export type RootParams = {
   Reader: { id: string };
   Details: { book: GBook };
   Search: { topic?: string; title?: string; query?: string } | undefined;
-  Project: { pid: string };
+  Project: { pid: string; analyze?: boolean };
   Editor: { pid: string; cid: string };
   Characters: { pid: string };
   World: { pid: string };

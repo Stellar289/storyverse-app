@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import RichPreview from '../components/RichPreview';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, Glyph } from '../components/Icons';
@@ -23,6 +24,9 @@ export default function Editor({ route, navigation }: Props) {
   const [goal, setGoal] = useState(500);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const sel = useRef({ start: 0, end: 0 });
+  const [pendingSel, setPendingSel] = useState<{ start: number; end: number } | undefined>(undefined);
 
   const proj = useRef<Project | null>(null);
   const textRef = useRef('');
@@ -107,6 +111,30 @@ export default function Editor({ route, navigation }: Props) {
   const undo = () => { commitHist(); if (pos.current > 0) jump(pos.current - 1); };
   const redo = () => { if (pos.current < hist.current.length - 1) jump(pos.current + 1); };
 
+  // Formatting helpers: wrap the selected words in markers, or prefix the current line.
+  const wrap = (m: string) => {
+    const { start, end } = sel.current; const v = textRef.current;
+    const a = Math.min(start, end), b = Math.max(start, end);
+    const chosen = v.slice(a, b);
+    if (chosen.startsWith(m) && chosen.endsWith(m) && chosen.length >= 2 * m.length) {
+      onChange(v.slice(0, a) + chosen.slice(m.length, chosen.length - m.length) + v.slice(b));
+      setPendingSel({ start: a, end: b - 2 * m.length });
+    } else {
+      onChange(v.slice(0, a) + m + chosen + m + v.slice(b));
+      setPendingSel(chosen ? { start: a, end: b + 2 * m.length } : { start: a + m.length, end: a + m.length });
+    }
+  };
+  const lineStart = (prefix: string, replace: RegExp) => {
+    const v = textRef.current; const at = Math.min(sel.current.start, sel.current.end);
+    const ls = v.lastIndexOf('\n', at - 1) + 1;
+    let le = v.indexOf('\n', at); if (le < 0) le = v.length;
+    const line = v.slice(ls, le);
+    const clean = line.replace(replace, '');
+    const had = line.startsWith(prefix);
+    onChange(v.slice(0, ls) + (had ? clean : prefix + clean) + v.slice(le));
+  };
+  const align = (kind: 'center' | 'right') => lineStart(`::${kind}:: `, /^::(center|right)::\s?/);
+
   const addCharacter = () => {
     const p = proj.current;
     if (!p || !suggest) return;
@@ -147,9 +175,16 @@ export default function Editor({ route, navigation }: Props) {
         <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} hitSlop={12}><Glyph name="search" color={t.text} size={20} /></Pressable>
       </View>
 
-      {ready && (
+      {ready && preview && (
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 28, paddingTop: 24, paddingBottom: 40 }}>
+          <RichPreview text={text} />
+        </ScrollView>
+      )}
+      {ready && !preview && (
         <TextInput
           value={text}
+          selection={pendingSel}
+          onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; if (pendingSel) setPendingSel(undefined); }}
           onChangeText={onChange}
           multiline
           scrollEnabled
@@ -177,6 +212,21 @@ export default function Editor({ route, navigation }: Props) {
         </View>
       )}
 
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8 }} style={{ flexGrow: 0, backgroundColor: t.mode === 'dark' ? '#101015' : t.card, borderTopWidth: 1, borderTopColor: t.border }}>
+        {([
+          ['B', () => wrap('**'), { fontWeight: '700' }], ['I', () => wrap('*'), { fontStyle: 'italic' }], ['U', () => wrap('__'), { textDecorationLine: 'underline' }],
+          ['H1', () => lineStart('# ', /^#{1,3}\s+/), {}], ['H2', () => lineStart('## ', /^#{1,3}\s+/), {}],
+          ['\u2022', () => lineStart('- ', /^(-|\d+\.)\s+/), {}], ['1.', () => lineStart('1. ', /^(-|\d+\.)\s+/), {}], ['\u201C', () => lineStart('> ', /^>\s?/), {}],
+          ['Left', () => lineStart('', /^::(center|right)::\s?/), {}], ['Center', () => align('center'), {}], ['Right', () => align('right'), {}],
+        ] as [string, () => void, any][]).map(([l, f, st]) => (
+          <Pressable key={l} onPress={f} style={{ minWidth: 42, height: 36, paddingHorizontal: 10, borderRadius: 12, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.med, ...st }}>{l}</Text>
+          </Pressable>
+        ))}
+        <Pressable onPress={() => setPreview((v) => !v)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: preview ? t.accent : t.card2, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: preview ? t.accentText : t.text, fontSize: 14, fontFamily: F.med }}>{preview ? 'Edit' : 'Preview'}</Text>
+        </Pressable>
+      </ScrollView>
       <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingTop: 12, paddingBottom: insets.bottom + 12, paddingHorizontal: 16, backgroundColor: t.mode === 'dark' ? '#101015' : t.card, borderTopWidth: 1, borderTopColor: t.border }}>
         {tool('undo', 'Undo', undo, !canUndo)}
         {tool('redo', 'Redo', redo, !canRedo)}

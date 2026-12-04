@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -7,16 +7,19 @@ import Cover from '../components/Cover';
 import FormModal from '../components/FormModal';
 import { BackIcon, Glyph } from '../components/Icons';
 import CoverEditor from '../components/CoverEditor';
+import { Grad } from '../components/Grad';
 import { pickRaw } from '../lib/media';
 import { ChapterStatus, Project, Status, deleteProject, loadProject, saveProject, totalWords, uid, wordCount } from '../lib/studio';
 import { RootParams } from '../navTypes';
 import { F, useTheme } from '../theme';
 import { GENRE_OPTIONS } from './Studio';
+import { analyzeProject } from '../lib/analyze';
+import { loadAi } from '../lib/ai';
 
 type Props = NativeStackScreenProps<RootParams, 'Project'>;
 
 export default function ProjectScreen({ route, navigation }: Props) {
-  const { pid } = route.params;
+  const { pid, analyze } = route.params;
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [p, setP] = useState<Project | null>(null);
@@ -24,6 +27,22 @@ export default function ProjectScreen({ route, navigation }: Props) {
   const [newCh, setNewCh] = useState(false);
   const [editCh, setEditCh] = useState<string | null>(null);
   const [coverSrc, setCoverSrc] = useState<string | null>(null);
+  const [scan, setScan] = useState<string | null>(null);
+  const autoRan = useRef(false);
+
+  const runAnalysis = async (proj: Project) => {
+    if (scan) return;
+    setScan('Reading your story...');
+    try {
+      const res = await analyzeProject(proj, await loadAi(), (d, n) => setScan(`Reading chapter ${Math.min(d + 1, n)} of ${n}...`));
+      await commit({ ...proj });
+      Alert.alert('Story analysis done', `Added ${res.characters} character${res.characters === 1 ? '' : 's'}, ${res.places} place${res.places === 1 ? '' : 's'} and ${res.beats} plot point${res.beats === 1 ? '' : 's'} to this story only.${res.usedAi ? '' : '\n\nThe AI helper was not available, so this was a simple scan. Names may need a check.'}\n\nOpen Characters, World and Plot to review and edit.`);
+    } catch (e: any) {
+      Alert.alert('Could not analyze', e?.message ?? 'Try again in a moment.');
+    }
+    setScan(null);
+  };
+  useEffect(() => { if (analyze && p && !autoRan.current) { autoRan.current = true; runAnalysis(p); } }, [analyze, p]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = useCallback(async () => { setP(await loadProject(pid)); }, [pid]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -95,6 +114,12 @@ export default function ProjectScreen({ route, navigation }: Props) {
             </Pressable>
           ))}
         </View>
+        <Pressable onPress={() => runAnalysis(p)} disabled={!!scan} style={{ marginHorizontal: 20, marginTop: 10, height: 52, borderRadius: 18, overflow: 'hidden' }}>
+          <Grad diagonal={false} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Glyph name="idea" color={t.accentText} size={20} />
+            <Text style={{ color: t.accentText, fontFamily: F.semi, fontSize: 14 }}>{scan ?? 'Analyze story: fill Characters, World and Plot'}</Text>
+          </Grad>
+        </Pressable>
         <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 10 }}>
           <Pressable onPress={() => navigation.navigate('Assistant', { pid })} style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: t.card2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Glyph name="assistant" color={t.accent} size={20} /><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Story Assistant</Text>

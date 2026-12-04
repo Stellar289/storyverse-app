@@ -29,7 +29,10 @@ export default function Studio() {
       if (res.canceled || !res.assets?.length) return;
       setImporting(true);
       const p = await importProject(res.assets[0].uri, res.assets[0].name);
-      nav.navigate('Project', { pid: p.id });
+      Alert.alert('Story imported', 'Want Sxiri to read it and fill in Characters, World and Plot? Your text is sent to a free AI service for this. It only uses this story.', [
+        { text: 'Not now', onPress: () => nav.navigate('Project', { pid: p.id }) },
+        { text: 'Yes, analyze', onPress: () => nav.navigate('Project', { pid: p.id, analyze: true }) },
+      ]);
     } catch (e: any) {
       Alert.alert('Could not import', e?.message ?? 'Something went wrong.');
     } finally {

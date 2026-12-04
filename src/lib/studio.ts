@@ -56,7 +56,10 @@ const dir = () => `${FileSystem.documentDirectory}studio/`;
 const fileFor = (id: string) => `${dir()}${id}.json`;
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-export const wordCount = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+export const wordCount = (raw: string) => {
+  const s = raw.replace(/::(center|right)::/g, '').replace(/^\s*(#{1,3}|-|>|\d+\.)\s+/gm, '').replace(/\*\*|__/g, '').replace(/^\s*\* \* \*\s*$/gm, '');
+  return s.trim() ? s.trim().split(/\s+/).length : 0;
+};
 export const totalWords = (p: Project) => p.chapters.reduce((n, c) => n + wordCount(c.text), 0);
 
 export function ago(ts: number): string {
