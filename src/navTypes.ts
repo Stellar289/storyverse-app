@@ -22,4 +22,5 @@ export type RootParams = {
   AiSetup: undefined;
   About: undefined;
   Reminders: undefined;
+  News: undefined;
 };

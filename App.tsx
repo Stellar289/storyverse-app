@@ -21,6 +21,7 @@ import Saved from './src/screens/Saved';
 import AiSetup from './src/screens/AiSetup';
 import About from './src/screens/About';
 import Reminders from './src/screens/Reminders';
+import News from './src/screens/News';
 import Plan from './src/screens/Plan';
 import IdeaToStory from './src/screens/IdeaToStory';
 import Assistant from './src/screens/Assistant';
@@ -107,6 +108,7 @@ export default function App() {
         <Stack.Screen name="AiSetup" component={AiSetup} />
         <Stack.Screen name="About" component={About} />
         <Stack.Screen name="Reminders" component={Reminders} />
+        <Stack.Screen name="News" component={News} />
         <Stack.Screen name="Comic" component={Comic} />
         <Stack.Screen name="Comics" component={Comics} />
         <Stack.Screen name="Plan" component={Plan} />

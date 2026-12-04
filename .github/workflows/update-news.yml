@@ -1,0 +1,33 @@
+name: Update news
+
+# Builds assets/news.json (book, writing and comics headlines). The app reads the newest copy straight from the repo.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'
+  push:
+    paths:
+      - scripts/build-news.mjs
+      - .github/workflows/update-news.yml
+
+permissions:
+  contents: write
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/build-news.mjs
+      - name: Save the news
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/news.json
+          git diff --cached --quiet || git commit -m "Update news"
+          git pull --rebase
+          git push
