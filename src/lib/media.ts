@@ -13,3 +13,9 @@ export async function pickPicture(name: string): Promise<string | null> {
   await FileSystem.copyAsync({ from: a.uri, to });
   return to;
 }
+
+// Picks a picture and returns its location without copying it (the cover editor makes the final copy).
+export async function pickRaw(): Promise<string | null> {
+  const r = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+  return r.canceled || !r.assets?.[0] ? null : r.assets[0].uri;
+}

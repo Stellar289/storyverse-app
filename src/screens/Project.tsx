@@ -5,7 +5,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Cover from '../components/Cover';
 import FormModal from '../components/FormModal';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, Glyph } from '../components/Icons';
+import CoverEditor from '../components/CoverEditor';
+import { pickRaw } from '../lib/media';
 import { ChapterStatus, Project, Status, deleteProject, loadProject, saveProject, totalWords, uid, wordCount } from '../lib/studio';
 import { RootParams } from '../navTypes';
 import { F, useTheme } from '../theme';
@@ -21,6 +23,7 @@ export default function ProjectScreen({ route, navigation }: Props) {
   const [settings, setSettings] = useState(false);
   const [newCh, setNewCh] = useState(false);
   const [editCh, setEditCh] = useState<string | null>(null);
+  const [coverSrc, setCoverSrc] = useState<string | null>(null);
 
   const load = useCallback(async () => { setP(await loadProject(pid)); }, [pid]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -50,7 +53,10 @@ export default function ProjectScreen({ route, navigation }: Props) {
           <Pressable onPress={() => setSettings(true)}><Text style={{ color: t.link, fontSize: 13, fontFamily: F.reg }}>Project settings</Text></Pressable>
         </View>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 20 }}>
-          <Cover title={p.title} color={p.color} w={96} h={136} radius={14} font={14} />
+          <Pressable onPress={async () => { const u = await pickRaw(); if (u) setCoverSrc(u); }} accessibilityLabel="Change story cover">
+            <Cover title={p.title} color={p.color} url={p.cover} w={96} h={136} radius={14} font={14} />
+            <View style={{ position: 'absolute', right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(8,10,24,0.65)', alignItems: 'center', justifyContent: 'center' }}><Glyph name="image" color="#fff" size={15} /></View>
+          </Pressable>
           <View style={{ flex: 1 }}>
             <View style={{ alignSelf: 'flex-start', paddingVertical: 3, paddingHorizontal: 9, borderRadius: 10, backgroundColor: t.card2 }}>
               <Text style={{ color: t.link, fontSize: 11, fontFamily: F.reg }}>{p.status}</Text>
@@ -73,17 +79,17 @@ export default function ProjectScreen({ route, navigation }: Props) {
         <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 20 }}>Story workspace</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20, marginTop: 10 }}>
           {([
-            ['☰', 'Overview', o.premise ? 'Set' : 'Add', () => navigation.navigate('Plan', { pid, kind: 'overview' })],
-            ['☺', 'Characters', String(p.characters.length), () => navigation.navigate('Characters', { pid })],
-            ['⚑', 'World', String(p.places.length), () => navigation.navigate('World', { pid })],
-            ['⌁', 'Plot', String(p.plot.length), () => navigation.navigate('Plan', { pid, kind: 'plot' })],
-            ['◷', 'Timeline', String(p.timeline.length), () => navigation.navigate('Plan', { pid, kind: 'timeline' })],
-            ['⌕', 'Research', String(p.research.length), () => navigation.navigate('Plan', { pid, kind: 'research' })],
-            ['✎', 'Notes', String(p.notes.length), () => navigation.navigate('ProjNotes', { pid })],
-            ['♡', 'Saved', String(p.saved.length), () => navigation.navigate('Plan', { pid, kind: 'saved' })],
+            ['overview', 'Overview', o.premise ? 'Set' : 'Add', () => navigation.navigate('Plan', { pid, kind: 'overview' })],
+            ['characters', 'Characters', String(p.characters.length), () => navigation.navigate('Characters', { pid })],
+            ['world', 'World', String(p.places.length), () => navigation.navigate('World', { pid })],
+            ['plot', 'Plot', String(p.plot.length), () => navigation.navigate('Plan', { pid, kind: 'plot' })],
+            ['timeline', 'Timeline', String(p.timeline.length), () => navigation.navigate('Plan', { pid, kind: 'timeline' })],
+            ['research', 'Research', String(p.research.length), () => navigation.navigate('Plan', { pid, kind: 'research' })],
+            ['notes', 'Notes', String(p.notes.length), () => navigation.navigate('ProjNotes', { pid })],
+            ['saved', 'Saved', String(p.saved.length), () => navigation.navigate('Plan', { pid, kind: 'saved' })],
           ] as [string, string, string, () => void][]).map(([icon, label, n, go]) => (
             <Pressable key={label} onPress={go} style={{ width: '23%', flexGrow: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 18, backgroundColor: t.card }}>
-              <Text style={{ color: t.accent, fontSize: 20 }}>{icon}</Text>
+              <Glyph name={icon} color={t.accent} size={24} />
               <Text style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 6 }}>{label}</Text>
               <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{n}</Text>
             </Pressable>
@@ -91,10 +97,10 @@ export default function ProjectScreen({ route, navigation }: Props) {
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 10 }}>
           <Pressable onPress={() => navigation.navigate('Assistant', { pid })} style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: t.card2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Text style={{ color: t.accent, fontSize: 17 }}>✦</Text><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Story Assistant</Text>
+            <Glyph name="assistant" color={t.accent} size={20} /><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Story Assistant</Text>
           </Pressable>
           <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: t.card2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Text style={{ color: t.accent, fontSize: 17 }}>⌕</Text><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Search story</Text>
+            <Glyph name="search" color={t.accent} size={20} /><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Search story</Text>
           </Pressable>
         </View>
 
@@ -174,6 +180,7 @@ export default function ProjectScreen({ route, navigation }: Props) {
           ]);
         }}
       />
+      <CoverEditor source={coverSrc} onCancel={() => setCoverSrc(null)} onSave={async (uri) => { setCoverSrc(null); await commit({ ...p, cover: uri }); }} />
     </View>
   );
 }

@@ -50,7 +50,7 @@ function Card({
 
   // Soft glow in the card's own color, strongest on the active card.
   const glowStyle = useAnimatedStyle(() => ({
-    shadowOpacity: interpolate(scrollX.value, input, [0, 0.45, 0], Extrapolation.CLAMP),
+    shadowOpacity: interpolate(scrollX.value, input, [0.1, 0.22, 0.1], Extrapolation.CLAMP),
   }));
 
   return (
@@ -60,7 +60,7 @@ function Card({
         style={[{
           flex: 1, borderRadius: 18, backgroundColor: item.color, padding: 12,
           justifyContent: 'space-between',
-          overflow: 'hidden', shadowColor: item.color, shadowRadius: 24, shadowOffset: { width: 0, height: 8 },
+          overflow: 'hidden', elevation: 6, shadowColor: '#10162F', shadowRadius: 12, shadowOffset: { width: 0, height: 5 },
         }, glowStyle]}
       >
         {item.image ? (
@@ -73,7 +73,7 @@ function Card({
           </View>
         )}
         <View style={{ marginTop: 'auto' }}>
-          {!(item.image && loaded) && <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>{item.title}</Text>}
+          {!(item.image && loaded) && <Text numberOfLines={5} style={{ color: '#fff', fontSize: w < 150 ? 15 : 19, fontWeight: '600' }}>{item.title}</Text>}
           {!(item.image && loaded) && item.meta ? <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>{item.meta}</Text> : null}
           {item.progress !== undefined && (
             <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 8 }}>

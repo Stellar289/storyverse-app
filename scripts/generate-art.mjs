@@ -18,6 +18,12 @@ const ITEMS = [
   ['genre-historical', 768, 296, 'an ancient kingdom with stone walls, knights and banners at golden hour, historical epic', '#A8742E'],
   ['genre-drama', 768, 296, 'a person standing alone at a rainy window with city lights reflecting, emotional drama', '#7A3B3B'],
   ['genre-poetry', 768, 296, 'a calm moonlit lake with floating paper lanterns and soft watercolor sky, poetic dreamy', '#3B6B7A'],
+  ['studio-manuscript', 520, 320, 'warm glowing manuscript pages with a quill pen, amber light', '#B4452F'],
+  ['studio-idea', 520, 320, 'a bright idea spark with rays and stars, violet', '#6B3A82'],
+  ['studio-characters', 520, 320, 'layered character silhouettes with soft glow, blue', '#2E5AA8'],
+  ['studio-world', 520, 320, 'a small planet with mountains and an orbit ring, teal', '#1F6F6B'],
+  ['studio-plot', 520, 320, 'a winding story path with glowing waypoints, gold and indigo', '#A8742E'],
+  ['studio-assistant', 520, 320, 'floating conversation bubbles with sparkles, rose', '#8A2F4B'],
   ['hero-discover', 900, 420, 'a magical library with floating glowing books and warm light beams, blue tones', '#2F5FD0'],
   ['hero-studio', 900, 420, 'a writer desk at night with a glowing feather pen, floating pages turning into stars, blue and violet', '#5A3FC0'],
   ['hero-comics', 900, 420, 'bold pop-art comic book panels with bright halftone dots and action lines, vivid colors', '#C2285A'],
@@ -103,6 +109,30 @@ function fallbackSvg(key, w, h, base) {
       for (let i = 0; i < 14; i++) { const x = rnd() * w, y = h * 0.1 + rnd() * h * 0.7; lanterns += glow(x, y, 16, '#ffcf70', 0.55) + `<rect x="${f(x - 4)}" y="${f(y - 5)}" width="8" height="10" rx="2" fill="#ffe3a0"/>`; }
       return wrap(sky('#0a1a33', '#1f4d6b', '#6fb5c9'), stars(50, h * 0.5, 0.6) + glow(w * 0.3, h * 0.28, h * 0.25, '#e8f4ff', 0.7) + `<circle cx="${f(w * 0.3)}" cy="${f(h * 0.28)}" r="${f(h * 0.1)}" fill="#f4faff"/>` + `<rect y="${f(h * 0.68)}" width="${w}" height="${f(h * 0.32)}" fill="#0b2a44" opacity="0.8"/><rect x="${f(w * 0.26)}" y="${f(h * 0.7)}" width="${f(h * 0.09)}" height="${f(h * 0.25)}" fill="#e8f4ff" opacity="0.18" filter="url(#bs)"/>` + lanterns);
     }
+    case 'studio-manuscript': {
+      let pages = '';
+      for (let i = 0; i < 3; i++) {
+        const x = w * (0.2 + i * 0.1), y = h * (0.16 + i * 0.05);
+        pages += `<g transform="rotate(${f(-9 + i * 7)} ${f(x + 80)} ${f(y + 100)})"><rect x="${f(x)}" y="${f(y)}" width="${f(w * 0.36)}" height="${f(h * 0.7)}" rx="10" fill="#fff4dc" opacity="${f(0.55 + i * 0.2)}"/>` + Array.from({ length: 7 }, (_, k) => `<rect x="${f(x + 16)}" y="${f(y + 22 + k * h * 0.085)}" width="${f(w * (0.2 + (k % 3) * 0.05))}" height="5" rx="2.5" fill="#b4452f" opacity="0.35"/>`).join('') + '</g>';
+      }
+      return wrap(sky('#3a1410', '#a8452a', '#f2a65a'), glow(w * 0.75, h * 0.25, h * 0.35, '#ffd58a', 0.7) + pages + `<path d="M${f(w * 0.62)} ${f(h * 0.88)} L${f(w * 0.9)} ${f(h * 0.12)} L${f(w * 0.94)} ${f(h * 0.16)} Z" fill="#fff" opacity="0.92"/>` + stars(25, h, 0.5));
+    }
+    case 'studio-idea': {
+      let rays = '';
+      for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; rays += `<line x1="${f(w * 0.5 + Math.cos(a) * h * 0.26)}" y1="${f(h * 0.5 + Math.sin(a) * h * 0.26)}" x2="${f(w * 0.5 + Math.cos(a) * h * (0.4 + (i % 2) * 0.12))}" y2="${f(h * 0.5 + Math.sin(a) * h * (0.4 + (i % 2) * 0.12))}" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round" opacity="0.8"/>`; }
+      return wrap(sky('#1a0b3d', '#5a2a9a', '#b86be0'), stars(50, h, 0.8) + glow(w * 0.5, h * 0.5, h * 0.4, '#ffd98a', 0.8) + rays + `<circle cx="${f(w * 0.5)}" cy="${f(h * 0.5)}" r="${f(h * 0.2)}" fill="#fff3c4"/>`);
+    }
+    case 'studio-characters':
+      return wrap(sky('#0b1a4a', '#2a5fc0', '#7fb8f0'), glow(w * 0.5, h * 0.3, h * 0.4, '#bfe0ff', 0.5) + [[0.3, 0.34, '#0e2a6e', 0.8], [0.7, 0.36, '#173f94', 0.9], [0.5, 0.42, '#06163f', 1]].map(([x, s, c, o]) => `<circle cx="${f(w * x)}" cy="${f(h * 0.42)}" r="${f(h * s * 0.42)}" fill="${c}" opacity="${o}"/><ellipse cx="${f(w * x)}" cy="${f(h * 1.02)}" rx="${f(h * s * 0.9)}" ry="${f(h * s * 1.1)}" fill="${c}" opacity="${o}"/>`).join('') + stars(30, h * 0.5, 0.6));
+    case 'studio-world':
+      return wrap(sky('#031a1c', '#0b5a58', '#2fb5a0'), stars(60, h, 0.8) + glow(w * 0.5, h * 0.55, h * 0.45, '#7ff0d0', 0.45) + `<circle cx="${f(w * 0.5)}" cy="${f(h * 0.55)}" r="${f(h * 0.34)}" fill="#0f7a6c"/><path d="M${f(w * 0.5 - h * 0.3)} ${f(h * 0.62)} L${f(w * 0.5 - h * 0.12)} ${f(h * 0.45)} L${f(w * 0.5)} ${f(h * 0.58)} L${f(w * 0.5 + h * 0.12)} ${f(h * 0.4)} L${f(w * 0.5 + h * 0.3)} ${f(h * 0.62)} Z" fill="#064a44"/><ellipse cx="${f(w * 0.5)}" cy="${f(h * 0.55)}" rx="${f(h * 0.55)}" ry="${f(h * 0.1)}" fill="none" stroke="#c8fff0" stroke-width="3" opacity="0.7" transform="rotate(-16 ${f(w * 0.5)} ${f(h * 0.55)})"/>`);
+    case 'studio-plot': {
+      const pts = [[0.1, 0.8], [0.3, 0.55], [0.48, 0.7], [0.68, 0.3], [0.9, 0.22]];
+      const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(w * x)} ${f(h * y)}`).join(' ');
+      return wrap(sky('#141040', '#3a2f8a', '#d9a04a'), stars(40, h * 0.6, 0.6) + ridge(h * 0.85, h * 0.25, '#1b1650', 7, 0.8) + `<path d="${d}" fill="none" stroke="#ffe3a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>` + pts.map(([x, y]) => glow(w * x, h * y, 20, '#ffd27a', 0.9) + `<circle cx="${f(w * x)}" cy="${f(h * y)}" r="11" fill="#fff6d8"/>`).join(''));
+    }
+    case 'studio-assistant':
+      return wrap(sky('#2a0a2e', '#8a2f6b', '#f0709a'), stars(40, h, 0.7) + glow(w * 0.3, h * 0.35, h * 0.3, '#ffb3d1', 0.6) + `<rect x="${f(w * 0.12)}" y="${f(h * 0.18)}" width="${f(w * 0.46)}" height="${f(h * 0.3)}" rx="22" fill="#fff" opacity="0.92"/><polygon points="${f(w * 0.2)},${f(h * 0.48)} ${f(w * 0.26)},${f(h * 0.48)} ${f(w * 0.2)},${f(h * 0.58)}" fill="#fff" opacity="0.92"/><rect x="${f(w * 0.42)}" y="${f(h * 0.52)}" width="${f(w * 0.46)}" height="${f(h * 0.3)}" rx="22" fill="#ffd1e1" opacity="0.88"/>` + [0.2, 0.3, 0.4].map((x) => `<circle cx="${f(w * x)}" cy="${f(h * 0.33)}" r="7" fill="#8a2f6b"/>`).join(''));
     case 'hero-discover': {
       let books = '';
       for (let i = 0; i < 14; i++) { const x = rnd() * w, y = h * 0.15 + rnd() * h * 0.6, bw = 36 + rnd() * 26, bh = 50 + rnd() * 30; books += `<g transform="rotate(${f(-25 + rnd() * 50)} ${f(x)} ${f(y)})"><rect x="${f(x)}" y="${f(y)}" width="${f(bw)}" height="${f(bh)}" rx="5" fill="${['#2f5fd0', '#69b4ff', '#8c6cf0', '#ffc066', '#ffffff'][i % 5]}" opacity="${f(0.55 + rnd() * 0.4)}"/><rect x="${f(x + 5)}" y="${f(y + 8)}" width="${f(bw * 0.5)}" height="4" rx="2" fill="#fff" opacity="0.7"/></g>`; }

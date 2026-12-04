@@ -30,7 +30,7 @@ export async function createBackup(): Promise<{ uri: string; books: number }> {
 export async function shareBackup(): Promise<number> {
   const { uri, books } = await createBackup();
   if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
-  await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save your Story Verse backup' });
+  await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save your Sxiri backup' });
   return books;
 }
 
@@ -42,9 +42,9 @@ export async function restoreBackup(): Promise<number | null> {
   try {
     j = JSON.parse(await FileSystem.readAsStringAsync(res.assets[0].uri));
   } catch {
-    throw new Error('That file is not a Story Verse backup.');
+    throw new Error('That file is not a Sxiri backup.');
   }
-  if (j?.app !== 'storyverse' || typeof j.data !== 'object' || typeof j.files !== 'object') throw new Error('That file is not a Story Verse backup.');
+  if ((j?.app !== 'storyverse' && j?.app !== 'sxiri') || typeof j.data !== 'object' || typeof j.files !== 'object') throw new Error('That file is not a Sxiri backup.');
   const entries = Object.entries(j.data as Record<string, string>).filter(([k, v]) => k.startsWith('sv.') && typeof v === 'string');
   await AsyncStorage.multiSet(entries);
   let n = 0;

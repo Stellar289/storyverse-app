@@ -61,29 +61,15 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
   const activeW = Math.max(ITEM + 40, inner - (n - 1) * ITEM - (n - 1) * 4);
   const dark = t.mode === 'dark';
   if (kb) return null;
-  // Soft halo built from a few stacked rounded layers: a glow in dark mode, a gentle shadow in light mode.
-  const halo = Array.from({ length: 7 }).map((_, i) => {
-    const grow = (i + 1) * 3;
-    const alpha = dark ? 0.045 : 0.035;
-    return (
-      <View
-        key={i}
-        pointerEvents="none"
-        style={{
-          position: 'absolute', left: -grow, right: -grow, top: -grow + (dark ? 0 : 5), bottom: -grow - (dark ? 0 : 5),
-          borderRadius: H / 2 + grow, backgroundColor: dark ? t.grad[0] : '#1B2A4A', opacity: alpha * (1 + (6 - i) * 0.35),
-        }}
-      />
-    );
-  });
   return (
-    <View pointerEvents="box-none" style={{ backgroundColor: 'transparent', paddingHorizontal: 22, paddingTop: 22, paddingBottom: Math.max(insets.bottom, 8) + 10 }}>
+    <View pointerEvents="box-none" style={{ backgroundColor: 'transparent', paddingHorizontal: 22, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 8) + 8 }}>
       <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
-        {halo}
         <View
           style={{
             height: H, borderRadius: H / 2, backgroundColor: dark ? '#15151C' : '#FFFFFF', borderWidth: 1, borderColor: dark ? '#2A2A3A' : '#E4ECF8',
             flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8,
+            // One soft, low-opacity lift. No extra background behind the pill.
+            elevation: dark ? 5 : 4, shadowColor: dark ? t.grad[0] : '#2B3A67', shadowOpacity: dark ? 0.28 : 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: dark ? 0 : 4 },
           }}
         >
           {w > 0 && state.routes.map((route, i) => {

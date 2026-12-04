@@ -36,6 +36,7 @@ export default function Comics() {
   }, [nav]);
 
   const get = async (c: FreeComic) => {
+    if (busy) return;
     if (have[c.id]) { nav.navigate('Reader', { id: have[c.id] }); return; }
     setBusy(c.id); setPct(0);
     try {

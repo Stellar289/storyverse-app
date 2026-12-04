@@ -65,7 +65,7 @@ export async function backUp(): Promise<number> {
   if (id) {
     await call(s.token, `/gists/${id}`, { method: 'PATCH', body: JSON.stringify({ files }) });
   } else {
-    const j = await call(s.token, '/gists', { method: 'POST', body: JSON.stringify({ description: 'Story Verse sync (private)', public: false, files }) });
+    const j = await call(s.token, '/gists', { method: 'POST', body: JSON.stringify({ description: 'Sxiri sync (private)', public: false, files }) });
     id = String(j.id);
     await AsyncStorage.setItem(GIST, id);
   }
@@ -102,7 +102,7 @@ export async function restore(): Promise<number> {
 // On another phone you only have the token: this finds the existing private sync copy.
 export async function findExisting(token: string): Promise<boolean> {
   const list: any[] = await call(token, '/gists?per_page=100');
-  const hit = list.find((g) => g.description === 'Story Verse sync (private)');
+  const hit = list.find((g) => (g.description === 'Sxiri sync (private)' || g.description === 'Story Verse sync (private)'));
   if (!hit) return false;
   await AsyncStorage.setItem(GIST, String(hit.id));
   return true;

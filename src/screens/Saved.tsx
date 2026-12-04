@@ -3,7 +3,7 @@ import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native'
 import * as Speech from 'expo-speech';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, CloseIcon, Glyph } from '../components/Icons';
 import { Note, VocabWord, loadNotes, loadVocab, removeNote, removeWord } from '../lib/store';
 import { F, useTheme } from '../theme';
 
@@ -81,12 +81,12 @@ export default function Saved({ route }: { route: { params?: { tab?: Tab } } }) 
                   <Text style={{ color: t.text, fontSize: 19, fontFamily: F.serifMed }}>{w.word}</Text>
                   <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg }}>{[w.phonetic, w.partOfSpeech].filter(Boolean).join(' · ')}</Text>
                 </View>
-                <Pressable onPress={() => Speech.speak(w.word, { language: 'en-US' })} hitSlop={10} style={{ marginRight: 16 }}><Text style={{ fontSize: 18 }}>🔊</Text></Pressable>
-                <Pressable onPress={() => del('word', () => removeWord(w.word))} hitSlop={10}><Text style={{ color: t.muted, fontSize: 18 }}>✕</Text></Pressable>
+                <Pressable onPress={() => Speech.speak(w.word, { language: 'en-US' })} hitSlop={10} style={{ marginRight: 16 }}><Glyph name="speaker" color={t.muted} size={20} /></Pressable>
+                <Pressable onPress={() => del('word', () => removeWord(w.word))} hitSlop={10}><CloseIcon color={t.muted} size={18} /></Pressable>
               </View>
               {w.definition ? <Text style={{ color: t.text, fontSize: 14, lineHeight: 20, fontFamily: F.reg, marginTop: 8 }}>{w.definition}</Text> : null}
               {w.synonyms.length > 0 && <Text style={{ color: t.link, fontSize: 12, fontFamily: F.reg, marginTop: 6 }}>Synonyms: {w.synonyms.slice(0, 5).join(', ')}</Text>}
-              {w.context ? <Text style={{ color: t.muted, fontSize: 12, fontStyle: 'italic', fontFamily: F.reg, marginTop: 8 }}>“{w.context}”{w.bookTitle ? ` — ${w.bookTitle}` : ''}</Text> : null}
+              {w.context ? <Text style={{ color: t.muted, fontSize: 12, fontStyle: 'italic', fontFamily: F.reg, marginTop: 8 }}>“{w.context}”{w.bookTitle ? ` · ${w.bookTitle}` : ''}</Text> : null}
             </View>
           )}
         />

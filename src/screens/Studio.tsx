@@ -8,7 +8,7 @@ import FormModal from '../components/FormModal';
 import Ring from '../components/Ring';
 import { loadApp } from '../lib/settings';
 import { Status, Summary, ago, createProject, getDaily, importProject, listProjects } from '../lib/studio';
-import { DownloadIcon } from '../components/Icons';
+import { BulbIcon, ChatSparkIcon, DownloadIcon, GlobeIcon, NibIcon, PeopleIcon, PlusIcon, RouteIcon, SearchIcon } from '../components/Icons';
 import { Grad } from '../components/Grad';
 import { ART } from '../lib/art.generated';
 import { F, useTheme } from '../theme';
@@ -46,7 +46,7 @@ export default function Studio() {
 
   const items: CarouselItem[] = list.map((p) => ({
     id: p.id, title: p.title, tag: p.status, rating: `${p.words.toLocaleString()} words`,
-    meta: `${p.chapters} chapter${p.chapters === 1 ? '' : 's'} · ${ago(p.updatedAt)}`, color: p.color,
+    meta: `${p.chapters} chapter${p.chapters === 1 ? '' : 's'} · ${ago(p.updatedAt)}`, color: p.color, image: p.cover,
     progress: Math.min(1, p.words / Math.max(1, p.goal)),
   }));
 
@@ -57,18 +57,19 @@ export default function Studio() {
 
   const total = list.reduce((n, p) => n + p.words, 0);
   const pct = Math.min(1, daily / Math.max(1, goal));
-  const tools: [string, string, string, string, () => void][] = [
-    ['✎', 'Manuscript', 'Write chapters and scenes', '#B4452F', () => latest('Project')],
-    ['☆', 'Idea to Story', 'Turn a spark into a plan', '#6B3A82', () => nav.navigate('IdeaToStory')],
-    ['☺', 'Characters', 'Full profiles', '#2E5AA8', () => latest('Characters')],
-    ['⚑', 'World', 'Places, rules, magic', '#1F6F6B', () => latest('World')],
-    ['⌁', 'Plot', 'Structure and turning points', '#A8742E', () => latest('Plan', { kind: 'plot' })],
-    ['✦', 'Assistant', 'Project-only helper', '#8A2F4B', () => latest('Assistant')],
+  type Tool = { art: string; Icon: (p: { color: string; size?: number }) => React.ReactElement; name: string; sub: string; color: string; go: () => void };
+  const tools: Tool[] = [
+    { art: 'studio-manuscript', Icon: NibIcon, name: 'Manuscript', sub: 'Write chapters and scenes', color: '#B4452F', go: () => latest('Project') },
+    { art: 'studio-idea', Icon: BulbIcon, name: 'Idea to Story', sub: 'Turn a spark into a plan', color: '#6B3A82', go: () => nav.navigate('IdeaToStory') },
+    { art: 'studio-characters', Icon: PeopleIcon, name: 'Characters', sub: 'Full profiles', color: '#2E5AA8', go: () => latest('Characters') },
+    { art: 'studio-world', Icon: GlobeIcon, name: 'World', sub: 'Places, rules, magic', color: '#1F6F6B', go: () => latest('World') },
+    { art: 'studio-plot', Icon: RouteIcon, name: 'Plot', sub: 'Structure and turning points', color: '#A8742E', go: () => latest('Plan', { kind: 'plot' }) },
+    { art: 'studio-assistant', Icon: ChatSparkIcon, name: 'Assistant', sub: 'Brainstorm with your story', color: '#8A2F4B', go: () => latest('Assistant') },
   ];
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 30, fontFamily: F.semi }}>Studio</Text>
@@ -76,7 +77,7 @@ export default function Studio() {
           </View>
           {list.length > 0 && (
             <Pressable onPress={() => latest('ProjSearch')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: t.text, fontSize: 18 }}>⌕</Text>
+              <SearchIcon color={t.text} size={20} />
             </Pressable>
           )}
         </View>
@@ -103,9 +104,9 @@ export default function Studio() {
           <FocusCarousel items={items} itemWidth={176} itemHeight={236} onPress={(i) => nav.navigate('Project', { pid: i.id })} />
         ) : (
           <Pressable onPress={() => setForm(true)} style={{ margin: 20, padding: 26, borderRadius: 24, backgroundColor: t.card2, alignItems: 'center', overflow: 'hidden' }}>
-            {ART['hero-studio'] ? <Image source={ART['hero-studio']} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.45 }} /> : null}
+            {ART['hero-studio'] ? <Image source={ART['hero-studio']} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: undefined, height: undefined, opacity: 0.45 }} /> : null}
             <View style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: t.accent, opacity: 0.12, right: -60, top: -90 }} />
-            <Text style={{ fontSize: 34 }}>✍</Text>
+            <NibIcon color={t.text} size={38} />
             <Text style={{ color: t.text, fontSize: 18, fontFamily: F.serifMed, marginTop: 8 }}>Your first story starts here</Text>
             <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 6, textAlign: 'center' }}>Everything about a story stays inside its own workspace.</Text>
           </Pressable>
@@ -126,13 +127,18 @@ export default function Studio() {
         {/* Tools */}
         <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi, marginHorizontal: 20, marginTop: items.length ? 0 : 6 }}>Build your story</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20, marginTop: 12 }}>
-          {tools.map(([icon, name, sub, color, go]) => (
-            <Pressable key={name} onPress={go} style={{ width: '47.5%', borderRadius: 20, backgroundColor: t.card, padding: 14, overflow: 'hidden' }}>
-              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#fff', fontSize: 19 }}>{icon}</Text>
+          {tools.map(({ art, Icon, name, sub, color, go }) => (
+            <Pressable key={name} onPress={go} style={{ width: '47.5%', borderRadius: 24, backgroundColor: t.card, overflow: 'hidden', elevation: 3, shadowColor: '#10162F', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+              <View style={{ aspectRatio: 1.55, backgroundColor: color }}>
+                {ART[art] ? <Image source={ART[art]} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: undefined, height: undefined }} /> : null}
               </View>
-              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi, marginTop: 10 }}>{name}</Text>
-              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text>
+              <View style={{ position: 'absolute', left: 12, top: 12, width: 38, height: 38, borderRadius: 13, backgroundColor: 'rgba(8,10,24,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon color="#fff" size={21} />
+              </View>
+              <View style={{ padding: 12, paddingTop: 10 }}>
+                <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi }}>{name}</Text>
+                <Text numberOfLines={2} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -158,8 +164,8 @@ export default function Studio() {
         )}
       </ScrollView>
 
-      <Pressable onPress={() => setForm(true)} style={{ position: 'absolute', right: 20, bottom: 24, height: 56, paddingHorizontal: 24, borderRadius: 28, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
-        <Text style={{ color: t.accentText, fontSize: 20 }}>+</Text>
+      <Pressable onPress={() => setForm(true)} style={{ position: 'absolute', right: 20, bottom: 104, height: 52, paddingHorizontal: 24, borderRadius: 28, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
+        <PlusIcon color={t.accentText} size={20} />
         <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi }}>New story</Text>
       </Pressable>
 

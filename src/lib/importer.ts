@@ -4,11 +4,12 @@ import { Book, Chapter, guessCategory } from './store';
 import { coverColors } from '../theme';
 import { openPdf } from './pdf';
 
-export type Parsed = { title: string; author: string; chapters: Chapter[] };
+export type Cover = { b64: string; ext: string };
+export type Parsed = { title: string; author: string; chapters: Chapter[]; cover?: Cover };
 
 const NAMED: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
-  mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
+  mdash: ', ', ndash: '-', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
 };
 
 function decode(s: string): string {
@@ -112,9 +113,9 @@ async function parseEpub(uri: string, fileTitle: string): Promise<Parsed> {
   if (!opf) throw new Error('This EPUB could not be read.');
   const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
 
-  const manifest: Record<string, { href: string; type: string }> = {};
+  const manifest: Record<string, { href: string; type: string; props: string }> = {};
   for (const tag of opf.match(/<item\b[^>]*>/gi) ?? []) {
-    manifest[attr(tag, 'id')] = { href: attr(tag, 'href'), type: attr(tag, 'media-type') };
+    manifest[attr(tag, 'id')] = { href: attr(tag, 'href'), type: attr(tag, 'media-type'), props: attr(tag, 'properties') };
   }
   const spine = [...opf.matchAll(/<itemref\b[^>]*>/gi)].map((m) => attr(m[0], 'idref'));
 
@@ -132,7 +133,73 @@ async function parseEpub(uri: string, fileTitle: string): Promise<Parsed> {
     chapters.push({ title: ch.title || `Chapter ${chapters.length + 1}`, paras: ch.paras });
   }
   if (!chapters.length) throw new Error('This EPUB has no readable text.');
-  return { title, author, chapters };
+  let cover: Cover | undefined;
+  try { cover = await findEpubCover(zip, opf, manifest, base); } catch { /* a missing cover never blocks the import */ }
+  return { title, author, chapters, cover };
+}
+
+const IMG = /\.(jpe?g|png|webp|gif)$/i;
+
+// Cover lookup, in order: EPUB 3 "cover-image" property, EPUB 2 <meta name="cover">, the guide's cover page,
+// images named "cover", and finally the largest picture in the book (but never a tiny decorative one).
+async function findEpubCover(zip: JSZip, opf: string, manifest: Record<string, { href: string; type: string; props: string }>, base: string): Promise<Cover | undefined> {
+  const join = (href: string) => {
+    const parts = (base + decodeURI(href.split('#')[0])).split('/');
+    const out: string[] = [];
+    for (const p of parts) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); }
+    return out.join('/');
+  };
+  const load = async (path: string): Promise<Cover | undefined> => {
+    const f = zip.file(path) ?? zip.file(decodeURIComponent(path));
+    if (!f || !IMG.test(path)) return undefined;
+    const b64 = await f.async('base64');
+    if (b64.length < 4000) return undefined; // under about 3 KB: an icon, not a cover
+    const ext = (IMG.exec(path)?.[1] ?? 'jpg').toLowerCase().replace('jpeg', 'jpg');
+    return { b64, ext };
+  };
+  const items = Object.values(manifest);
+  const images = items.filter((m) => /^image\//i.test(m.type) || IMG.test(m.href));
+  // 1. EPUB 3
+  const v3 = items.find((m) => /\bcover-image\b/.test(m.props));
+  if (v3) { const c = await load(join(v3.href)); if (c) return c; }
+  // 2. EPUB 2
+  const metaTag = (opf.match(/<meta\b[^>]*>/gi) ?? []).find((t) => attr(t, 'name').toLowerCase() === 'cover');
+  const id2 = metaTag ? attr(metaTag, 'content') : '';
+  if (id2 && manifest[id2]) {
+    const m = manifest[id2];
+    if (/^image\//i.test(m.type) || IMG.test(m.href)) { const c = await load(join(m.href)); if (c) return c; }
+    else { const c = await firstImageIn(m.href); if (c) return c; }
+  }
+  // 3. guide reference
+  const ref = (opf.match(/<reference\b[^>]*>/gi) ?? []).find((t) => attr(t, 'type').toLowerCase() === 'cover');
+  if (ref) {
+    const href = attr(ref, 'href');
+    const c = IMG.test(href) ? await load(join(href)) : await firstImageIn(href);
+    if (c) return c;
+  }
+  // 4. images with "cover" in the name
+  for (const m of images.filter((m) => /cover|front/i.test(m.href))) { const c = await load(join(m.href)); if (c) return c; }
+  // 5. largest picture in the package
+  let best: Cover | undefined;
+  for (const m of images.slice(0, 12)) {
+    const c = await load(join(m.href));
+    if (c && (!best || c.b64.length > best.b64.length)) best = c;
+  }
+  return best && best.b64.length > 20000 ? best : undefined;
+
+  async function firstImageIn(pageHref: string): Promise<Cover | undefined> {
+    const pagePath = join(pageHref);
+    const f = zip.file(pagePath) ?? zip.file(decodeURIComponent(pagePath));
+    if (!f) return undefined;
+    const html = await f.async('string');
+    const src = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(html)?.[1] ?? /<image\b[^>]*xlink:href\s*=\s*["']([^"']+)["']/i.exec(html)?.[1];
+    if (!src) return undefined;
+    const dir = pagePath.includes('/') ? pagePath.slice(0, pagePath.lastIndexOf('/') + 1) : '';
+    const parts = (dir + decodeURI(src)).split('/');
+    const out: string[] = [];
+    for (const p of parts) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); }
+    return load(out.join('/'));
+  }
 }
 
 // ---------- HTML and Markdown ----------
@@ -338,5 +405,6 @@ export function makeBook(p: Parsed): Book {
     scroll: 0,
     bookmarks: [],
     category: guessCategory(words),
+    ...(p.cover ? { _cover: p.cover } : {}),
   };
 }

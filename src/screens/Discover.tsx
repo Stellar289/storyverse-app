@@ -13,6 +13,7 @@ import GenreCard from '../components/GenreCard';
 import { loadApp } from '../lib/settings';
 import { Book, loadBooks } from '../lib/store';
 import HeaderAvatar from '../components/HeaderAvatar';
+import Logo from '../components/Logo';
 import { F, useTheme } from '../theme';
 
 const TABS = ['Discover', 'For You', 'Trending', 'Genres', 'Comics', 'My Library'] as const;
@@ -102,7 +103,7 @@ export default function Discover() {
   const header = (
     <View style={{ paddingTop: insets.top + 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
-        <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi }}>Story <Text style={{ color: t.link }}>Verse</Text></Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Logo size={34} /><Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi }}>Sxiri</Text></View>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Pressable onPress={() => nav.navigate('Search')} hitSlop={10}><SearchIcon color={t.text} /></Pressable>
           <HeaderAvatar size={38} />

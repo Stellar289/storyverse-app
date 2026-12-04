@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts, Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold } from '@expo-google-fonts/rubik';
@@ -18,6 +20,7 @@ import ConnectionTest from './src/screens/ConnectionTest';
 import Saved from './src/screens/Saved';
 import AiSetup from './src/screens/AiSetup';
 import About from './src/screens/About';
+import Reminders from './src/screens/Reminders';
 import Plan from './src/screens/Plan';
 import IdeaToStory from './src/screens/IdeaToStory';
 import Assistant from './src/screens/Assistant';
@@ -35,6 +38,22 @@ import ProjNotes from './src/screens/ProjNotes';
 import { RootParams } from './src/navTypes';
 import TabBar from './src/components/TabBar';
 import { useTheme } from './src/theme';
+
+const navRef = createNavigationContainerRef();
+// Screens with a picture that runs under the status bar. Everywhere else gets a solid strip so text never collides with the clock and icons.
+const FULL_BLEED = new Set(['Profile', 'Reader', 'Comic']);
+
+function StatusScrim({ route }: { route: string }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  if (FULL_BLEED.has(route) || insets.top <= 0) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 50 }}>
+      <View style={{ height: insets.top, backgroundColor: t.bg }} />
+      <LinearGradient colors={[t.bg, t.bg + '00']} style={{ height: 14 }} />
+    </View>
+  );
+}
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootParams>();
@@ -57,6 +76,7 @@ export default function App() {
     Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Literata_400Regular, Literata_500Medium,
   });
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [route, setRoute] = useState('Home');
   useEffect(() => { loadApp().then((a) => setOnboarded(a.onboarded)); }, []);
   if (!loaded || onboarded === null) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!onboarded) {
@@ -68,7 +88,8 @@ export default function App() {
     );
   }
   return (
-    <NavigationContainer theme={{ ...(t.mode === 'dark' ? DarkTheme : DefaultTheme), colors: { ...(t.mode === 'dark' ? DarkTheme : DefaultTheme).colors, background: t.bg, card: t.bg, border: t.bg, primary: t.accent, text: t.text } }}>
+    <SafeAreaProvider>
+    <NavigationContainer ref={navRef} onStateChange={() => setRoute(navRef.getCurrentRoute()?.name ?? 'Home')} theme={{ ...(t.mode === 'dark' ? DarkTheme : DefaultTheme), colors: { ...(t.mode === 'dark' ? DarkTheme : DefaultTheme).colors, background: t.bg, card: t.bg, border: t.bg, primary: t.accent, text: t.text } }}>
       <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Tabs" component={Tabs} />
@@ -85,6 +106,7 @@ export default function App() {
         <Stack.Screen name="Saved" component={Saved as any} />
         <Stack.Screen name="AiSetup" component={AiSetup} />
         <Stack.Screen name="About" component={About} />
+        <Stack.Screen name="Reminders" component={Reminders} />
         <Stack.Screen name="Comic" component={Comic} />
         <Stack.Screen name="Comics" component={Comics} />
         <Stack.Screen name="Plan" component={Plan} />
@@ -92,6 +114,8 @@ export default function App() {
         <Stack.Screen name="Assistant" component={Assistant} />
         <Stack.Screen name="ProjSearch" component={ProjSearch} />
       </Stack.Navigator>
+      <StatusScrim route={route} />
     </NavigationContainer>
+    </SafeAreaProvider>
   );
 }

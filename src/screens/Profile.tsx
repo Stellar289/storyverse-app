@@ -47,7 +47,7 @@ export default function Profile() {
 
   type Item = [string, string, () => void, string?];
   const groups: [string, Item[]][] = [
-    ['My Story Verse', [
+    ['My Sxiri', [
       ['My library', `${saved} book${saved === 1 ? '' : 's'} on this phone`, () => nav.navigate('Library')],
       ['Saved words', `${vocab} in your vocabulary`, () => nav.navigate('Saved', { tab: 'Words' })],
       ['Quotes and notes', `${noteN} saved passages and notes`, () => nav.navigate('Saved', { tab: 'Quotes' })],
@@ -211,7 +211,7 @@ export default function Profile() {
             </View>
           </View>
         ))}
-        <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg, textAlign: 'center', marginTop: 22 }}>Story Verse · Read deeper. Write freely.</Text>
+        <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg, textAlign: 'center', marginTop: 22 }}>Sxiri · Read deeper. Write freely.</Text>
       </ScrollView>
 
       <FormModal

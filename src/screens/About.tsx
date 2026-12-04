@@ -8,7 +8,7 @@ import { RootParams } from '../navTypes';
 import { F, useTheme } from '../theme';
 
 const ITEMS: [string, string, string?][] = [
-  ['Free books', 'Free books come from Project Gutenberg, a library of public-domain works. Story Verse only offers free books from legal sources. It never sources, copies or shares pirated or unauthorized books.', 'https://www.gutenberg.org'],
+  ['Free books', 'Free books come from Project Gutenberg, a library of public-domain works. Sxiri only offers free books from legal sources. It never sources, copies or shares pirated or unauthorized books.', 'https://www.gutenberg.org'],
   ['Definitions', 'Word definitions come from the Free Dictionary API.', 'https://dictionaryapi.dev'],
   ['Open source', 'Built with Expo, React Native, JSZip and other open-source software, each under its own license.', 'https://github.com/Stellar289/storyverse-app'],
   ['Fonts', 'Rubik and Literata, both under the SIL Open Font License.'],
@@ -27,7 +27,7 @@ export default function About({ navigation }: NativeStackScreenProps<RootParams,
         </View>
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <Image source={require('../../assets/brand/adaptive-foreground.png')} style={{ width: 84, height: 84 }} />
-          <Text style={{ color: t.text, fontSize: 22, fontFamily: F.semi, marginTop: 8 }}>Story Verse</Text>
+          <Text style={{ color: t.text, fontSize: 22, fontFamily: F.semi, marginTop: 8 }}>Sxiri</Text>
           <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg }}>Read deeper. Write freely. Keep every story alive.</Text>
           <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 4 }}>Version {APP_VERSION}</Text>
         </View>

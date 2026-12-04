@@ -4,11 +4,10 @@ import { restoreBackup, shareBackup } from '../lib/backup';
 import { CloudState, backUp, checkToken, cloudState, findExisting, restore, saveToken, signOut } from '../lib/cloud';
 import { dictReady, downloadDict, removeDict } from '../lib/offlinedict';
 import { GlowBar } from '../components/Grad';
-import { Reminder, defaultReminder, loadReminder, setReminder } from '../lib/reminders';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
-import { BackIcon, InfoIcon, LibraryIcon, SlidersIcon } from '../components/Icons';
+import { BackIcon, BellIcon, InfoIcon, LibraryIcon, SlidersIcon } from '../components/Icons';
 import { GENRES } from '../lib/genres';
 import { APP_VERSION, AppSettings, defaultApp, formatBytes, loadApp, saveApp, storageUsed } from '../lib/settings';
 import { ReaderSettings, defaultSettings, loadNotes, loadSettings, loadVocab, saveSettings } from '../lib/store';
@@ -26,7 +25,6 @@ export default function Settings({ navigation }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [app, setApp] = useState<AppSettings>(defaultApp);
-  const [rem, setRem] = useState<Reminder>(defaultReminder);
   const [working, setWorking] = useState('');
   const [cloud, setCloud] = useState<CloudState>({ token: '', gist: '', last: 0 });
   const [tok, setTok] = useState('');
@@ -41,7 +39,6 @@ export default function Settings({ navigation }: Props) {
   const [dictOn, setDictOn] = useState(false);
   const [dictPct, setDictPct] = useState<number | null>(null);
   useEffect(() => { dictReady().then(setDictOn); }, []);
-  useEffect(() => { loadReminder().then(setRem); }, []);
   const [rd, setRd] = useState<ReaderSettings>(defaultSettings);
   const [used, setUsed] = useState<number | null>(null);
 
@@ -117,7 +114,7 @@ export default function Settings({ navigation }: Props) {
           </Pressable>
           <View>
             <Text style={{ color: t.text, fontSize: 26, fontFamily: F.semi }}>Settings</Text>
-            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg }}>Make Story Verse feel like yours.</Text>
+            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg }}>Make Sxiri feel like yours.</Text>
           </View>
         </View>
 
@@ -217,36 +214,15 @@ export default function Settings({ navigation }: Props) {
           </Pressable>
         </Card>
 
-        <Head icon={<InfoIcon color={t.accent} />} title="Reminders" sub="A gentle daily nudge, set on this phone" />
+        <Head icon={<BellIcon color={t.accent} />} title="Reminders and notifications" sub="Your own dates, times and sounds" />
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Pressable onPress={() => navigation.navigate('Reminders')} style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Daily reminder</Text>
-              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Read or write at your usual time</Text>
+              <Text style={{ color: t.text, fontSize: 15, fontFamily: F.reg }}>Manage reminders</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>Pick any date and time, repeat daily or weekly, choose sound</Text>
             </View>
-            <Switch
-              value={rem.on} trackColor={{ true: t.accent, false: t.border }} thumbColor="#fff"
-              onValueChange={async (on) => {
-                const next = { ...rem, on };
-                setRem(next);
-                const ok = await setReminder(next);
-                if (!ok) { setRem({ ...next, on: false }); Alert.alert('Notifications are off', 'Allow notifications for Story Verse in your phone settings to use reminders.'); }
-              }}
-            />
-          </View>
-          {rem.on && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-              {[8, 12, 18, 20, 21, 22].map((h) => {
-                const on = rem.hour === h;
-                return (
-                  <Pressable key={h} onPress={async () => { const next = { ...rem, hour: h, minute: 0 }; setRem(next); await setReminder(next); }}
-                    style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: on ? t.accent : t.card2 }}>
-                    <Text style={{ color: on ? t.accentText : t.text, fontSize: 13, fontFamily: F.med }}>{h > 12 ? `${h - 12} PM` : h === 12 ? '12 PM' : `${h} AM`}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
+            <Text style={{ color: t.muted, fontSize: 20 }}>›</Text>
+          </Pressable>
         </Card>
 
         <Head icon={<InfoIcon color={t.accent} />} title="Your data" sub="Everything stays on this phone" />
@@ -395,7 +371,7 @@ export default function Settings({ navigation }: Props) {
 
         <View style={{ alignItems: 'center', marginTop: 28 }}>
           <Image source={require('../../assets/brand/adaptive-foreground.png')} style={{ width: 56, height: 56 }} />
-          <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 4 }}>Story Verse · version {APP_VERSION}</Text>
+          <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 4 }}>Sxiri · version {APP_VERSION}</Text>
         </View>
       </ScrollView>
     </View>

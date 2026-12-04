@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, Glyph } from '../components/Icons';
 import { findNewName } from '../lib/suggest';
 import { loadApp } from '../lib/settings';
 import { Project, addDaily, getDaily, loadProject, saveProject, uid, wordCount } from '../lib/studio';
@@ -131,7 +131,7 @@ export default function Editor({ route, navigation }: Props) {
   const goalPct = Math.min(100, Math.round((daily / goal) * 100));
   const tool = (icon: string, label: string, on: () => void, dim?: boolean) => (
     <Pressable onPress={on} style={{ alignItems: 'center', gap: 4, opacity: dim ? 0.35 : 1 }}>
-      <Text style={{ fontSize: 18, color: t.text }}>{icon}</Text>
+      <Glyph name={icon} color={t.text} size={20} />
       <Text style={{ fontSize: 11, color: t.muted, fontFamily: F.reg }}>{label}</Text>
     </Pressable>
   );
@@ -144,7 +144,7 @@ export default function Editor({ route, navigation }: Props) {
           <Text numberOfLines={1} style={{ color: t.text, fontSize: 14, fontFamily: F.med }}>Chapter {idx + 1} · {title}</Text>
           <Text style={{ color: t.link, fontSize: 12, fontFamily: F.reg }}>{status}</Text>
         </View>
-        <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} hitSlop={12}><Text style={{ color: t.text, fontSize: 18 }}>⌕</Text></Pressable>
+        <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} hitSlop={12}><Glyph name="search" color={t.text} size={20} /></Pressable>
       </View>
 
       {ready && (
@@ -178,11 +178,11 @@ export default function Editor({ route, navigation }: Props) {
       )}
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingTop: 12, paddingBottom: insets.bottom + 12, paddingHorizontal: 16, backgroundColor: t.mode === 'dark' ? '#101015' : t.card, borderTopWidth: 1, borderTopColor: t.border }}>
-        {tool('↶', 'Undo', undo, !canUndo)}
-        {tool('↷', 'Redo', redo, !canRedo)}
-        {tool('✎', 'Notes', () => navigation.navigate('ProjNotes', { pid }))}
-        {tool('✦', 'Assistant', () => navigation.navigate('Assistant', { pid }))}
-        {tool('⁂', 'Scene', () => onChange(textRef.current + (textRef.current.endsWith('\n') ? '' : '\n') + '\n* * *\n\n'))}
+        {tool('undo', 'Undo', undo, !canUndo)}
+        {tool('redo', 'Redo', redo, !canRedo)}
+        {tool('notes', 'Notes', () => navigation.navigate('ProjNotes', { pid }))}
+        {tool('assistant', 'Assistant', () => navigation.navigate('Assistant', { pid }))}
+        {tool('scene', 'Scene', () => onChange(textRef.current + (textRef.current.endsWith('\n') ? '' : '\n') + '\n* * *\n\n'))}
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi }}>{words.toLocaleString()}</Text>
           <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>words · today {goalPct}%</Text>

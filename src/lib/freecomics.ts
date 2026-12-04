@@ -31,13 +31,27 @@ export async function downloadComic(c: FreeComic, onProgress?: (p: number) => vo
   const have = (await loadBooks()).find((b) => b.sourceId === `ia-${c.id}`);
   if (have) return have;
   const url = `https://archive.org/download/${encodeURIComponent(c.id)}/${c.file.split('/').map(encodeURIComponent).join('/')}`;
-  const dest = `${FileSystem.cacheDirectory}comic-${Date.now()}.cbz`;
+  const dir = `${FileSystem.documentDirectory}tmp/`;
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  const dest = `${dir}comic-${Date.now()}.cbz`;
   try {
-    const dl = FileSystem.createDownloadResumable(url, dest, { headers: HEAD }, (p) => {
-      if (onProgress && p.totalBytesExpectedToWrite > 0) onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
-    });
-    const r = await dl.downloadAsync();
-    if (!r || r.status !== 200) throw new Error(`The download failed (error ${r?.status ?? 'none'}).`);
+    // Saved in app storage (not the cache, which Android can clear mid-download). Checked after every try, retried once.
+    let ok = false; let lastErr = '';
+    for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+      try {
+        const dl = FileSystem.createDownloadResumable(url, dest, { headers: HEAD }, (p) => {
+          if (onProgress && p.totalBytesExpectedToWrite > 0) onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
+        });
+        const r = await dl.downloadAsync();
+        if (!r || r.status !== 200) { lastErr = `The server answered with error ${r?.status ?? 'none'}.`; continue; }
+        const info = await FileSystem.getInfoAsync(dest);
+        if (!info.exists || (info as any).size < 2000) { lastErr = 'The file did not finish saving. Check your connection and try again.'; continue; }
+        ok = true;
+      } catch (e: any) {
+        lastErr = /Network|timed out|connection|ENOENT|ECONN/i.test(String(e?.message)) ? 'The connection dropped during the download. Try again on a steadier network.' : String(e?.message ?? e);
+      }
+    }
+    if (!ok) throw new Error(lastErr || 'The download failed.');
     const book = await importComic(dest, c.title + '.cbz');
     const patch = { title: c.title, author: c.creator || 'Comic', sourceId: `ia-${c.id}` };
     await updateBook(book.id, patch);

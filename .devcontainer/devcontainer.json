@@ -1,5 +1,5 @@
 {
-  "name": "Story Verse",
+  "name": "Sxiri",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
   "forwardPorts": [8081, 19000, 19001],
   "postCreateCommand": "npm install",

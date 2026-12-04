@@ -54,7 +54,7 @@ export default function IdeaToStory({ navigation }: NativeStackScreenProps<RootP
           <Text style={{ color: t.text, fontSize: 26, fontFamily: F.semi }}>Idea to Story</Text>
         </View>
         <Text style={{ color: t.muted, fontSize: 14, lineHeight: 20, fontFamily: F.reg, marginTop: 10 }}>
-          Start with a spark, even one sentence. Story Verse organizes it and asks questions to help you think. You stay in control.
+          Start with a spark, even one sentence. Sxiri organizes it and asks questions to help you think. You stay in control.
         </Text>
         <TextInput value={idea} onChangeText={(v) => { setIdea(v); if (f) setF(null); }} multiline placeholder="A lighthouse keeper discovers that the light is keeping something in…" placeholderTextColor={t.muted}
           style={{ marginTop: 16, minHeight: 110, borderRadius: 18, backgroundColor: t.card, color: t.text, padding: 16, fontSize: 16, lineHeight: 24, fontFamily: F.serif, textAlignVertical: 'top' }} />

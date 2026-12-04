@@ -110,3 +110,106 @@ export const QuoteIcon = ({ color, size = 24 }: P) =>
     <Path d="M13.5 11.5c0-3.7 2-6 5.2-6.8l.8 1.9c-1.4.4-2.2 1.4-2.4 2.6h2.4V16h-6z" />
   </>);
 export const CloseIcon = ({ color, size = 24 }: P) => bold(color, size, <Path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />, 3);
+
+// ---- Sxiri creative family: solid shapes with one cut-out accent each ----
+export const NibIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path fillRule="evenodd" d="M12 2.4c1.2 3.1 4.2 5.5 5.2 8.3.5 1.6.2 3.3-.7 5.2L12 21.6 7.5 15.9c-.9-1.9-1.2-3.6-.7-5.2C7.8 7.9 10.8 5.5 12 2.4zm0 6.9a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z" />
+    <Rect x={9.3} y={21} width={5.4} height={1.8} rx={0.9} />
+  </>);
+export const BulbIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path d="M12 2.5a6.8 6.8 0 0 0-3.9 12.4c.6.5 1 1.2 1 2V18h5.8v-1.1c0-.8.4-1.5 1-2A6.8 6.8 0 0 0 12 2.5z" />
+    <Rect x={9.2} y={19.2} width={5.6} height={2.3} rx={1.15} />
+  </>);
+export const PeopleIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Circle cx={9} cy={7.6} r={3.6} />
+    <Path d="M2.6 19.6c0-3.4 2.9-5.6 6.4-5.6s6.4 2.2 6.4 5.6a1.2 1.2 0 0 1-1.2 1.2H3.8a1.2 1.2 0 0 1-1.2-1.2z" />
+    <Circle cx={17} cy={8.6} r={2.9} opacity={0.75} />
+    <Path d="M16.4 14.2c3 .1 5.1 1.9 5.1 4.8a1.1 1.1 0 0 1-1.1 1.1h-3.2c.2-.5.3-1 .3-1.5 0-1.7-.5-3.2-1.1-4.4z" opacity={0.75} />
+  </>);
+export const GlobeIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path fillRule="evenodd" d="M12 2.4a9.6 9.6 0 1 0 0 19.2 9.6 9.6 0 0 0 0-19.2zM4.9 12.2l3.3-1.5 1.3 2.7-2 3.1a7.6 7.6 0 0 1-2.6-4.3zm8.6-6.8 1.4 2.2-2.8 1.1-2.4-1.5.6-1.7a7.6 7.6 0 0 1 3.2-.1zm3.1 11-2.4-2.6 1.1-2.9 3.4.9a7.6 7.6 0 0 1-2.1 4.6z" />
+  </>);
+export const RouteIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Circle cx={6} cy={18} r={3} />
+    <Circle cx={18} cy={6} r={3} />
+    <Path d="M6 15c0-3.5 2.6-3.7 5.4-3.9 2.2-.2 2.6-1.2 2.6-3.1h2.6c0 3.6-1.8 5.6-5 6-2.4.3-3.6.6-3.6 2.7z" />
+  </>);
+export const ChatSparkIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path d="M5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H12l-4.6 3.8a.7.7 0 0 1-1.1-.5V17H5.5A2.5 2.5 0 0 1 3 14.5v-9A2.5 2.5 0 0 1 5.5 3z" />
+    <Path d="M12 6.2l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="#00000030" stroke="none" />
+  </>);
+export const BookOpenIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path d="M11 5.6C9.6 4.3 7.2 3.7 3.8 3.7a.9.9 0 0 0-.9.9v12.7a.9.9 0 0 0 .9.9c3.2 0 5.3.5 7.2 1.8z" />
+    <Path d="M13 5.6c1.4-1.3 3.8-1.9 7.2-1.9a.9.9 0 0 1 .9.9v12.7a.9.9 0 0 1-.9.9c-3.2 0-5.3.5-7.2 1.8z" />
+  </>);
+export const NewsIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path fillRule="evenodd" d="M6 3.5h11A2 2 0 0 1 19 5.5v13a2 2 0 0 0 2-2V8.5a1 1 0 0 0-1-1V5.5A3.5 3.5 0 0 0 16.5 2H6A3 3 0 0 0 3 5v13a3 3 0 0 0 3 3h13.5A2.5 2.5 0 0 0 22 18.5v-9h-2v9a.5.5 0 0 1-.5.5H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1.5zM7 7h9v3H7zm0 5h9v1.8H7zm0 3h6v1.8H7z" />
+  </>);
+export const BellIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path d="M12 2.8a6 6 0 0 0-6 6v3.6c0 .9-.3 1.7-.9 2.4l-.9 1.1a1 1 0 0 0 .8 1.6h14a1 1 0 0 0 .8-1.6l-.9-1.1a3.7 3.7 0 0 1-.9-2.4V8.8a6 6 0 0 0-6-6z" />
+    <Path d="M9.6 19.4h4.8a2.4 2.4 0 0 1-4.8 0z" />
+  </>);
+export const ImageIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path fillRule="evenodd" d="M5.5 3.5h13A2.5 2.5 0 0 1 21 6v12a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18V6a2.5 2.5 0 0 1 2.5-2.5zM8.6 6.6a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zM5 17.5l4.2-4.7 2.8 3 3-3.8 4 5.5z" />
+  </>);
+export const RotateIcon = ({ color, size = 24 }: P) =>
+  bold(color, size, <>
+    <Path d="M20 11a8 8 0 1 0-2.3 5.7" />
+    <Path d="M20.5 4.5V11H14" />
+  </>, 2.4);
+export const StarIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <Path d="M12 2.8l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.6 3 1.2-6.3L3 9.4l6.3-.8z" />);
+export const TrashIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path d="M4.5 6.5h15v1.6H4.5z" />
+    <Path d="M9 3.5h6l.8 2H8.2z" />
+    <Path d="M6.2 9.4h11.6l-.8 9.8a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8z" />
+  </>);
+export const ListIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Rect x={3.5} y={4.5} width={17} height={3} rx={1.5} />
+    <Rect x={3.5} y={10.5} width={17} height={3} rx={1.5} />
+    <Rect x={3.5} y={16.5} width={11} height={3} rx={1.5} />
+  </>);
+export const ClockIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <Path fillRule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm-1 4.3h2v5l3.3 2-1 1.7-4.3-2.6z" />);
+export const UndoIcon = ({ color, size = 24 }: P) =>
+  bold(color, size, <><Path d="M9 7 4.5 11.5 9 16" /><Path d="M5 11.5h8.5a5 5 0 0 1 0 10H11" transform="translate(0 -3.5)" /></>, 2.4);
+export const RedoIcon = ({ color, size = 24 }: P) =>
+  bold(color, size, <><Path d="M15 7l4.5 4.5L15 16" /><Path d="M19 11.5h-8.5a5 5 0 0 0 0 10H13" transform="translate(0 -3.5)" /></>, 2.4);
+export const SceneIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Circle cx={5.5} cy={12} r={2.1} />
+    <Circle cx={12} cy={12} r={2.1} />
+    <Circle cx={18.5} cy={12} r={2.1} />
+  </>);
+export const SpeakerIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <>
+    <Path d="M3.5 9.6a1 1 0 0 1 1-1h3L12.4 4.7a.9.9 0 0 1 1.5.7v13.2a.9.9 0 0 1-1.5.7L7.5 15.4h-3a1 1 0 0 1-1-1z" />
+    <Path d="M16.6 8.6a5 5 0 0 1 0 6.8M18.8 6a8.6 8.6 0 0 1 0 12" fill="none" strokeWidth={1.9} />
+  </>);
+export const HeartIcon = ({ color, size = 24 }: P) =>
+  sol(color, size, <Path d="M12 20.8C6.2 16.7 3 13.4 3 9.6 3 6.9 5 5 7.5 5c1.7 0 3.3.9 4.5 2.6C13.2 5.9 14.8 5 16.5 5 19 5 21 6.9 21 9.6c0 3.8-3.2 7.1-9 11.2z" />);
+
+type IconC = (p: { color: string; size?: number }) => React.ReactElement;
+// Named icons, so screens can pick a glyph by key instead of using emoji or text symbols.
+export const ICON_BY_KEY: Record<string, IconC> = {
+  overview: ListIcon, characters: PeopleIcon, world: GlobeIcon, plot: RouteIcon, timeline: ClockIcon,
+  research: SearchIcon, notes: CreateIcon, saved: HeartIcon, assistant: ChatSparkIcon, search: SearchIcon,
+  undo: UndoIcon, redo: RedoIcon, scene: SceneIcon, book: BookOpenIcon, quote: QuoteIcon, pen: NibIcon,
+  flame: FlameIcon, image: ImageIcon, speaker: SpeakerIcon, heart: HeartIcon,
+};
+export const Glyph = ({ name, color, size = 22 }: { name: string; color: string; size?: number }) => {
+  const C = ICON_BY_KEY[name] ?? SparkleIcon;
+  return <C color={color} size={size} />;
+};

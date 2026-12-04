@@ -28,6 +28,7 @@ export type Project = {
   genre: string;
   status: Status;
   color: string;
+  cover?: string;
   goal: number;
   createdAt: number;
   updatedAt: number;
@@ -44,7 +45,7 @@ export type Project = {
 };
 
 export type Summary = {
-  id: string; title: string; genre: string; status: Status; color: string;
+  id: string; title: string; genre: string; status: Status; color: string; cover?: string;
   words: number; chapters: number; updatedAt: number; goal: number;
 };
 
@@ -66,7 +67,7 @@ export function ago(ts: number): string {
 }
 
 const summarize = (p: Project): Summary => ({
-  id: p.id, title: p.title, genre: p.genre, status: p.status, color: p.color,
+  id: p.id, title: p.title, genre: p.genre, status: p.status, color: p.color, cover: p.cover,
   words: totalWords(p), chapters: p.chapters.length, updatedAt: p.updatedAt, goal: p.goal,
 });
 

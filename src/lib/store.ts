@@ -26,6 +26,7 @@ export type Book = {
   finished?: boolean;
   sourceId?: string; // for example pg84 for Project Gutenberg book 84
   coverUrl?: string;
+  _cover?: { b64: string; ext: string }; // only while importing; saved to a file by addBook
   bookmarks: Bookmark[];
   markers?: Marker[];
   category?: Category;
@@ -88,7 +89,19 @@ async function saveBooks(books: Book[]) {
   await AsyncStorage.setItem(BOOKS_KEY, JSON.stringify(books));
 }
 
-export async function addBook(book: Book, chapters: Chapter[]) {
+export async function saveCoverFile(id: string, b64: string, ext: string): Promise<string> {
+  const d = `${FileSystem.documentDirectory}covers/`;
+  await FileSystem.makeDirectoryAsync(d, { intermediates: true });
+  const uri = `${d}${id}-${Date.now().toString(36)}.${ext}`;
+  await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
+  return uri;
+}
+
+export async function addBook(input: Book, chapters: Chapter[]) {
+  const { _cover, ...book } = input;
+  if (_cover) {
+    try { book.coverUrl = await saveCoverFile(book.id, _cover.b64, _cover.ext); } catch { /* keep the generated cover */ }
+  }
   await FileSystem.makeDirectoryAsync(dir(), { intermediates: true });
   await FileSystem.writeAsStringAsync(fileFor(book.id), JSON.stringify(chapters));
   const books = await loadBooks();

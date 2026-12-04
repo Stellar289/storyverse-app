@@ -8,7 +8,7 @@ import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import Ring from '../components/Ring';
 import Avatar from '../components/Avatar';
 import AuthorAvatar from '../components/AuthorAvatar';
-import { ComicsIcon, CreateIcon, DownloadIcon, MarkerIcon, SearchIcon } from '../components/Icons';
+import { ComicsIcon, CreateIcon, DownloadIcon, Glyph, MarkerIcon, SearchIcon } from '../components/Icons';
 import { Grad } from '../components/Grad';
 import { AuthorInfo, topAuthors } from '../lib/catalog';
 import { GBook, authorName, colorFor, coverUrl, fetchBooks, shortTitle } from '../lib/gutenberg';
@@ -113,9 +113,9 @@ export default function Home() {
   ];
 
   const recentActivity: { key: string; icon: string; title: string; sub: string; go: () => void }[] = [
-    ...recent.slice(0, 2).map((b) => ({ key: 'b' + b.id, icon: '📖', title: b.title, sub: `Opened ${ago(b.lastReadAt!).replace('edited ', '')}`, go: () => nav.navigate('Reader', { id: b.id }) })),
-    ...notes.slice(0, 2).map((n) => ({ key: 'n' + n.id, icon: n.kind === 'note' ? '✎' : '❝', title: n.text.slice(0, 70) + (n.text.length > 70 ? '…' : ''), sub: `${n.kind === 'favorite' ? 'Favorite passage' : n.kind === 'quote' ? 'Saved quote' : 'Note'} · ${n.bookTitle}`, go: () => nav.navigate('Saved', { tab: n.kind === 'quote' ? 'Quotes' : n.kind === 'note' ? 'Notes' : 'Favorites' }) })),
-    ...(project ? [{ key: 'p', icon: '✍', title: project.title, sub: `Story · ${ago(project.updatedAt)}`, go: () => nav.navigate('Project', { pid: project.id }) }] : []),
+    ...recent.slice(0, 2).map((b) => ({ key: 'b' + b.id, icon: 'book', title: b.title, sub: `Opened ${ago(b.lastReadAt!).replace('edited ', '')}`, go: () => nav.navigate('Reader', { id: b.id }) })),
+    ...notes.slice(0, 2).map((n) => ({ key: 'n' + n.id, icon: n.kind === 'note' ? 'notes' : 'quote', title: n.text.slice(0, 70) + (n.text.length > 70 ? '…' : ''), sub: `${n.kind === 'favorite' ? 'Favorite passage' : n.kind === 'quote' ? 'Saved quote' : 'Note'} · ${n.bookTitle}`, go: () => nav.navigate('Saved', { tab: n.kind === 'quote' ? 'Quotes' : n.kind === 'note' ? 'Notes' : 'Favorites' }) })),
+    ...(project ? [{ key: 'p', icon: 'pen', title: project.title, sub: `Story · ${ago(project.updatedAt)}`, go: () => nav.navigate('Project', { pid: project.id }) }] : []),
   ];
 
   const head = (title: string, sub?: string, onAll?: () => void) => (
@@ -138,7 +138,7 @@ export default function Home() {
           </View>
           {streak > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 34, borderRadius: 17, backgroundColor: t.card, marginRight: 10 }}>
-              <Text style={{ fontSize: 14 }}>🔥</Text>
+              <Glyph name="flame" color="#F59A3C" size={16} />
               <Text style={{ color: t.text, fontSize: 13, fontFamily: F.semi }}>{streak}</Text>
             </View>
           )}
@@ -290,7 +290,7 @@ export default function Home() {
               {recentActivity.map((a, i) => (
                 <Pressable key={a.key} onPress={a.go} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontSize: 16 }}>{a.icon}</Text>
+                    <Glyph name={a.icon} color={t.accent} size={19} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={1} style={{ color: t.text, fontSize: 14, fontFamily: F.med }}>{a.title}</Text>

@@ -187,7 +187,7 @@ export default function SelectionSheet({ visible, paragraph, before, th, ai, boo
                       {entry.phonetic ? <Text style={{ color: th.muted, fontFamily: F.reg, marginTop: 2 }}>{entry.phonetic}</Text> : null}
                     </View>
                     <Pressable onPress={() => Speech.speak(entry.word, { language: 'en-US' })} style={chip(false)}>
-                      <Text style={{ color: th.head, fontFamily: F.med, fontSize: 13 }}>🔊 Pronounce</Text>
+                      <Text style={{ color: th.head, fontFamily: F.med, fontSize: 13 }}>Pronounce</Text>
                     </Pressable>
                   </View>
                   {entry.meanings.map((m, i) => (

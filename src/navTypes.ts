@@ -21,4 +21,5 @@ export type RootParams = {
   Saved: { tab?: 'Words' | 'Quotes' | 'Notes' | 'Favorites' } | undefined;
   AiSetup: undefined;
   About: undefined;
+  Reminders: undefined;
 };

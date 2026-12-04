@@ -5,7 +5,9 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FocusCarousel, { CarouselItem } from '../components/FocusCarousel';
 import Cover from '../components/Cover';
-import { SearchIcon } from '../components/Icons';
+import CoverEditor from '../components/CoverEditor';
+import { pickRaw } from '../lib/media';
+import { BookmarkIcon, PlusIcon, SearchIcon } from '../components/Icons';
 import {
   Book, CATEGORIES, Category, addBook, deleteBook, getReadingMinutes, loadBooks, loadCollections, saveCollections, updateBook,
 } from '../lib/store';
@@ -45,6 +47,8 @@ export default function Library() {
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<Book | null>(null);
+  const [coverSrc, setCoverSrc] = useState<string | null>(null);
+  const [coverFor, setCoverFor] = useState<Book | null>(null);
   const [newColl, setNewColl] = useState('');
   const [collModal, setCollModal] = useState(false);
 
@@ -147,17 +151,17 @@ export default function Library() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <HeaderAvatar size={42} />
-            <Text style={{ color: t.text, fontSize: 28, fontFamily: F.semi }}>Library</Text>
+            <Text style={{ color: t.text, fontSize: 26, fontFamily: F.semi }}>Library</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { setSearching((s) => !s); setQ(''); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
               <SearchIcon color={t.text} size={20} />
             </Pressable>
-            <Pressable onPress={() => nav.navigate('Saved')} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: t.text, fontSize: 13, fontFamily: F.med }}>Saved</Text>
+            <Pressable onPress={() => nav.navigate('Saved')} accessibilityLabel="Saved notes and words" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
+              <BookmarkIcon color={t.text} size={20} />
             </Pressable>
-            <Pressable onPress={importBook} disabled={busy} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
-              {busy ? <ActivityIndicator color={t.accentText} /> : <Text style={{ color: t.accentText, fontSize: 13, fontFamily: F.semi }}>+ Import</Text>}
+            <Pressable onPress={importBook} disabled={busy} accessibilityLabel="Import a book" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+              {busy ? <ActivityIndicator color={t.accentText} /> : <PlusIcon color={t.accentText} size={20} />}
             </Pressable>
           </View>
         </View>
@@ -261,6 +265,10 @@ export default function Library() {
                 </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+                <Action t={t} label="Change cover" on={false} onPress={async () => { const u = await pickRaw(); if (u) { setCoverFor(menu); setMenu(null); setCoverSrc(u); } }} />
+                {menu.coverUrl ? <Action t={t} label="Edit cover" on={false} onPress={() => { setCoverFor(menu); setMenu(null); setCoverSrc(menu.coverUrl!); }} /> : null}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                 <Action t={t} label={menu.favorite ? '♥ Favorited' : '♡ Favorite'} on={!!menu.favorite} onPress={() => patch(menu, { favorite: !menu.favorite })} />
                 <Action t={t} label={menu.later ? '✓ Saved for later' : 'Save for later'} on={!!menu.later} onPress={() => patch(menu, { later: !menu.later })} />
               </View>
@@ -325,6 +333,7 @@ export default function Library() {
           { key: 'source', title: 'Source', options: [...SOURCE], value: source },
         ]}
       />
+      <CoverEditor source={coverSrc} onCancel={() => setCoverSrc(null)} onSave={async (uri) => { if (coverFor) await updateBook(coverFor.id, { coverUrl: uri }); setCoverSrc(null); reload(); }} />
     </View>
   );
 }

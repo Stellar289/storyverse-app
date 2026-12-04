@@ -33,6 +33,8 @@ export async function saveAi(c: AiConfig) {
 
 export const aiReady = (c: AiConfig) => c.enabled && (isKeyless(c) || c.apiKey.trim().length > 8) && c.baseUrl.startsWith('https://') && !!c.model.trim();
 
+import { NO_DASH_RULE, noDash } from './text';
+
 export async function askAi(c: AiConfig, system: string, user: string): Promise<string> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 45000);
@@ -47,7 +49,7 @@ export async function askAi(c: AiConfig, system: string, user: string): Promise<
         model: c.model.trim(),
         temperature: 0.4,
         max_tokens: 700,
-        messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+        messages: [{ role: 'system', content: system + NO_DASH_RULE }, { role: 'user', content: user }],
       }),
     });
     if (res.status === 401 || res.status === 403) throw new Error('The service did not accept the key. Check it in Settings.');
@@ -56,7 +58,7 @@ export async function askAi(c: AiConfig, system: string, user: string): Promise<
     const j = await res.json();
     const text = j?.choices?.[0]?.message?.content;
     if (typeof text !== 'string' || !text.trim()) throw new Error('The AI service sent an empty answer.');
-    return text.trim();
+    return noDash(text.trim());
   } catch (e: any) {
     if (e?.name === 'AbortError') throw new Error('The AI service took too long. Try again.');
     if (e instanceof Error && /^(The|Check)/.test(e.message)) throw e;

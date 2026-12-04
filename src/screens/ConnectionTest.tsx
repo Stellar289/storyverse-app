@@ -58,7 +58,7 @@ export default function ConnectionTest({ navigation }: Props) {
     setRunning(false);
   };
 
-  const share = () => Share.share({ message: ['Story Verse connection test', ...results.map((r) => `${r.ok ? 'OK ' : 'FAIL'} ${r.label}: ${r.note}`)].join('\n') });
+  const share = () => Share.share({ message: ['Sxiri connection test', ...results.map((r) => `${r.ok ? 'OK ' : 'FAIL'} ${r.label}: ${r.note}`)].join('\n') });
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
