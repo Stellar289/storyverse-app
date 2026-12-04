@@ -39,7 +39,7 @@ import { RootParams } from './src/navTypes';
 import TabBar from './src/components/TabBar';
 import { useTheme } from './src/theme';
 
-const navRef = createNavigationContainerRef();
+const navRef = createNavigationContainerRef<any>();
 // Screens with a picture that runs under the status bar. Everywhere else gets a solid strip so text never collides with the clock and icons.
 const FULL_BLEED = new Set(['Profile', 'Reader', 'Comic']);
 
