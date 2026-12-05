@@ -107,7 +107,7 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
     return (
       <View style={{ marginTop: -PILL_H, paddingTop: PILL_H }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {rng ? (
-          <Text pointerEvents="none" onTextLayout={(e) => setLines(e.nativeEvent.lines as any)} style={[textStyle, { position: 'absolute', left: 0, right: 0, top: PILL_H, opacity: 0 }]}>{text}</Text>
+          <Text onTextLayout={(e) => setLines(e.nativeEvent.lines as any)} style={[textStyle, { position: 'absolute', left: 0, right: 0, top: PILL_H, opacity: 0, pointerEvents: "none" } as any]}>{text}</Text>
         ) : null}
         <TextInput
           ref={input}
