@@ -11,7 +11,7 @@ type Props = { genre: Genre; onPress: () => void; selected?: boolean; half?: boo
 export default function GenreCard({ genre, onPress, selected, half, width }: Props) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} style={{ width: width ?? (half ? '48%' : '100%') }}>
+    <Pressable onPress={onPress} style={{ width: (width ?? (half ? '48%' : '100%')) as any }}>
       <View style={{ borderRadius: 40, overflow: 'hidden', backgroundColor: genre.color, aspectRatio: 2.9 }}>
         {genre.image ? <FillImage source={genre.image} /> : null}
         <LinearGradient colors={['rgba(0,0,0,0.12)', 'rgba(0,0,0,0.5)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
