@@ -94,12 +94,12 @@ export default function Onboarding({ onDone }: { onDone: (genres: string[]) => v
         <Animated.Text entering={FadeInDown.delay(120).duration(500)} style={{ color: t.muted, fontSize: 14, lineHeight: 21, fontFamily: F.reg, marginBottom: 24 }}>
           Pick a few genres and we will tune your recommendations. You can change this later.
         </Animated.Text>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 170 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingBottom: 170 }}>
           {IMAGE_GENRES.map((g, i) => {
             const on = picked.includes(g.name);
             return (
-              <Animated.View key={g.name} entering={FadeInDown.delay(250 + i * 90).duration(450)}>
-                <GenreCard genre={g} selected={on} onPress={() => setPicked(on ? picked.filter((x) => x !== g.name) : [...picked, g.name])} />
+              <Animated.View key={g.name} style={{ width: '48%' }} entering={FadeInDown.delay(250 + i * 70).duration(450)}>
+                <GenreCard genre={g} width="100%" selected={on} onPress={() => setPicked(on ? picked.filter((x) => x !== g.name) : [...picked, g.name])} />
               </Animated.View>
             );
           })}

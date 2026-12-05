@@ -70,12 +70,12 @@ function Aurora({ route }: { route: string }) {
       <Svg width="100%" height="100%">
         <Defs>
           <RadialGradient id="g1" cx="12%" cy="8%" rx="70%" ry="45%" fx="12%" fy="8%">
-            <Stop offset="0" stopColor={t.grad[0]} stopOpacity={a} />
-            <Stop offset="1" stopColor={t.grad[0]} stopOpacity={0} />
+            <Stop offset="0" stopColor={dk ? '#2F6BFF' : '#6EA2FF'} stopOpacity={a} />
+            <Stop offset="1" stopColor={dk ? '#2F6BFF' : '#6EA2FF'} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="g2" cx="95%" cy="70%" rx="75%" ry="45%" fx="95%" fy="70%">
-            <Stop offset="0" stopColor={dk ? '#B06BFF' : '#C58BFF'} stopOpacity={a * 0.9} />
-            <Stop offset="1" stopColor={dk ? '#B06BFF' : '#C58BFF'} stopOpacity={0} />
+            <Stop offset="0" stopColor={dk ? '#16C8E8' : '#7FD8F5'} stopOpacity={a * 0.9} />
+            <Stop offset="1" stopColor={dk ? '#16C8E8' : '#7FD8F5'} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#g1)" />

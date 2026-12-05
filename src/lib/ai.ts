@@ -9,7 +9,7 @@ export type AiConfig = { enabled: boolean; provider: string; baseUrl: string; mo
 export const PROVIDERS: { name: string; baseUrl: string; model: string; keyUrl: string; keyless?: boolean; endpoint?: string }[] = [
   { name: 'Free (no key)', baseUrl: 'https://text.pollinations.ai', endpoint: 'https://text.pollinations.ai/openai', model: 'openai', keyUrl: 'https://pollinations.ai', keyless: true },
   { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', keyUrl: 'https://console.groq.com/keys' },
-  { name: 'Google AI Studio', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash', keyUrl: 'https://aistudio.google.com/apikey' },
+  { name: 'Google AI Studio', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest', keyUrl: 'https://aistudio.google.com/apikey' },
   { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', keyUrl: 'https://openrouter.ai/keys' },
 ];
 
@@ -35,37 +35,73 @@ export const aiReady = (c: AiConfig) => c.enabled && (isKeyless(c) || c.apiKey.t
 
 import { NO_DASH_RULE, noDash } from './text';
 
-export async function askAi(c: AiConfig, system: string, user: string): Promise<string> {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 45000);
+export type ChatMsg = { role: 'user' | 'assistant'; content: string };
+
+// Models to try, in order, when a service says the chosen model does not exist (a 404 is almost always that).
+const FALLBACKS: Record<string, string[]> = {
+  'Google AI Studio': ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'],
+  Groq: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+  OpenRouter: ['meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3-0324:free', 'google/gemma-3-27b-it:free'],
+};
+
+async function errText(res: Response): Promise<string> {
   try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (!isKeyless(c)) headers.Authorization = `Bearer ${c.apiKey.trim()}`;
-    const res = await fetch(c.endpoint || `${c.baseUrl.replace(/\/$/, '')}/chat/completions`, {
-      method: 'POST',
-      signal: ctl.signal,
-      headers,
-      body: JSON.stringify({
-        model: c.model.trim(),
-        temperature: 0.4,
-        max_tokens: 700,
-        messages: [{ role: 'system', content: system + NO_DASH_RULE }, { role: 'user', content: user }],
-      }),
-    });
-    if (res.status === 401 || res.status === 403) throw new Error('The service did not accept the key. Check it in Settings.');
-    if (res.status === 429) throw new Error('The free limit was reached for now. Try again in a minute.');
-    if (!res.ok) throw new Error(`The AI service answered with error ${res.status}.`);
-    const j = await res.json();
-    const text = j?.choices?.[0]?.message?.content;
-    if (typeof text !== 'string' || !text.trim()) throw new Error('The AI service sent an empty answer.');
-    return noDash(text.trim());
-  } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error('The AI service took too long. Try again.');
-    if (e instanceof Error && /^(The|Check)/.test(e.message)) throw e;
-    throw new Error('Could not reach the AI service. Check your connection.');
-  } finally {
-    clearTimeout(timer);
+    const j: any = await res.json();
+    const m = j?.error?.message ?? j?.[0]?.error?.message ?? j?.message;
+    return typeof m === 'string' ? m.slice(0, 160) : '';
+  } catch { return ''; }
+}
+
+// A real multi-turn conversation. Opts let the caller choose how creative and how long the answer may be.
+export async function chatAi(c: AiConfig, system: string, history: ChatMsg[], opts: { temperature?: number; maxTokens?: number } = {}): Promise<string> {
+  const models = [c.model.trim(), ...(FALLBACKS[c.provider] ?? []).filter((m) => m !== c.model.trim())];
+  let lastErr = '';
+  for (let mi = 0; mi < models.length; mi++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (!isKeyless(c)) headers.Authorization = `Bearer ${c.apiKey.trim()}`;
+      const res = await fetch(c.endpoint || `${c.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+        method: 'POST',
+        signal: ctl.signal,
+        headers,
+        body: JSON.stringify({
+          model: models[mi],
+          temperature: opts.temperature ?? 0.6,
+          max_tokens: opts.maxTokens ?? 1800,
+          messages: [{ role: 'system', content: system + NO_DASH_RULE }, ...history],
+        }),
+      });
+      if (res.status === 401 || res.status === 403) throw new Error('The service did not accept the key. Check it in Settings.');
+      if (res.status === 429) throw new Error('The free limit was reached for now. Try again in a minute.');
+      if (res.status === 404 || res.status === 400) {
+        lastErr = await errText(res);
+        if (mi < models.length - 1) continue; // try the next model name
+        throw new Error(`The AI service could not find a working model (error ${res.status}${lastErr ? `: ${lastErr}` : ''}). Open Settings, AI helper, and pick another model.`);
+      }
+      if (!res.ok) throw new Error(`The AI service answered with error ${res.status}.`);
+      const j = await res.json();
+      const text = j?.choices?.[0]?.message?.content;
+      if (typeof text !== 'string' || !text.trim()) {
+        if (mi < models.length - 1) continue;
+        throw new Error('The AI service sent an empty answer.');
+      }
+      if (mi > 0 && models[mi] !== c.model) { c.model = models[mi]; saveAi(c).catch(() => {}); } // remember what worked
+      return noDash(text.trim());
+    } catch (e: any) {
+      if (e?.name === 'AbortError') throw new Error('The AI service took too long. Try again.');
+      if (e instanceof Error && /^(The|Check)/.test(e.message)) throw e;
+      throw new Error('Could not reach the AI service. Check your connection.');
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw new Error('The AI service did not answer.');
+}
+
+export async function askAi(c: AiConfig, system: string, user: string): Promise<string> {
+  return chatAi(c, system, [{ role: 'user', content: user }], { temperature: 0.4, maxTokens: 1200 });
 }
 
 // ---------- passage help ----------

@@ -42,6 +42,38 @@ const SWATCH_TEXT = ['#F1F1F1', '#F5E6C8', '#FFD9B0', '#1B1B1B', '#3B2F1E', '#7A
 
 type Hit = { ch: number; para: number; snippet: string };
 
+
+type ParaProps = {
+  i: number; text: string; th: any; thKey: string; styleKey: string; textStyle: any; spacing: number;
+  active: boolean; live: boolean; tint?: string; exact: boolean; H: React.MutableRefObject<any>;
+  onBox: (i: number, y: number, h: number) => void;
+};
+// One paragraph. Memoized so scrolling and page-percent updates do not redraw hundreds of them.
+const Para = React.memo(function Para(p: ParaProps) {
+  const { i, H } = p;
+  return (
+    <View
+      onLayout={(e) => p.onBox(i, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
+      style={{ marginBottom: p.spacing, zIndex: p.active ? 5 : 0 }}
+    >
+      <SelectableParagraph
+        text={p.text}
+        th={p.th}
+        active={p.active}
+        live={p.live || p.active}
+        tint={p.tint}
+        onTap={() => H.current.onTap()}
+        onLongPress={() => H.current.onLongPress(i)}
+        onSelect={(t, f) => H.current.onSelect(i, t, f)}
+        onAction={(a) => H.current.onAction(a)}
+        exact={p.exact}
+        textStyle={p.textStyle}
+      />
+    </View>
+  );
+}, (a, b) => a.text === b.text && a.live === b.live && a.active === b.active && a.tint === b.tint && a.exact === b.exact
+  && a.spacing === b.spacing && a.thKey === b.thKey && a.styleKey === b.styleKey);
+
 export default function Reader({ route, navigation }: Props) {
   const { id } = route.params;
   const insets = useSafeAreaInsets();
@@ -57,6 +89,10 @@ export default function Reader({ route, navigation }: Props) {
   const [query, setQuery] = useState('');
   const [marks, setMarks] = useState<Book['bookmarks']>([]);
   const [selPara, setSelPara] = useState<number | null>(null);
+  const [win, setWin] = useState<[number, number]>([0, 14]);
+  const boxes = useRef<{ y: number; h: number }[]>([]);
+  const H = useRef<any>({});
+  const onBox = useCallback((i: number, y: number, h: number) => { boxes.current[i] = { y, h }; }, []);
   const [selText, setSelText] = useState('');
   const [selFirst, setSelFirst] = useState('');
   const [sheet, setSheet] = useState<null | { tab: 'passage' | 'words'; word?: string; run?: 'simple' }>(null);
@@ -133,6 +169,10 @@ export default function Reader({ route, navigation }: Props) {
   };
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const off = e.nativeEvent.contentOffset.y; const vh = dims.current.layout || 800;
+    const bx = boxes.current; let a = 0; let b = 0;
+    for (let k = 0; k < bx.length; k++) { const q = bx[k]; if (!q) continue; if (q.y + q.h < off - 900) a = k; if (q.y < off + vh + 900) b = k; }
+    setWin((w) => (Math.abs(w[0] - a) > 2 || Math.abs(w[1] - b) > 2 || b > w[1] || a < w[0] ? [Math.max(0, a - 4), b + 4] : w));
     const range = dims.current.content - dims.current.layout;
     const f = range > 0 ? clamp(e.nativeEvent.contentOffset.y / range) : 0;
     latest.current.frac = f;
@@ -143,6 +183,7 @@ export default function Reader({ route, navigation }: Props) {
   const goTo = (n: number, at = 0) => {
     if (n < 0 || n >= chapters.length) return;
     pending.current = at;
+    boxes.current = []; setWin([0, 14]);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     latest.current.idx = n; latest.current.frac = at;
     setIdx(n); setFrac(at);
@@ -224,6 +265,12 @@ export default function Reader({ route, navigation }: Props) {
 
   const ch = chapters[idx];
   const percent = Math.round(((idx + frac) / chapters.length) * 100);
+  H.current = {
+    onTap: () => { if (selPara !== null) clearSel(); else setChrome((c) => !c); },
+    onLongPress: (i: number) => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setSelPara(i); setSelText(''); setSelFirst(''); setChrome(false); },
+    onSelect: (i: number, t: string, f: string) => { if (t) { setSelPara(i); setSelText(t); setSelFirst(f); setChrome(false); } else if (selPara === i) clearSel(); },
+    onAction: onPill,
+  };
   const size = settings.fontSize;
   const font = bodyFont(settings.font, settings.weight);
   const boldish = settings.weight === 'Bold' && (settings.font === 'Serif' || settings.font === 'Sans');
@@ -272,23 +319,25 @@ export default function Reader({ route, navigation }: Props) {
           {ch.title}
         </Text>
         {ch.paras.map((p, i) => (
-          <View key={i} style={{ marginBottom: settings.paraSpacing, zIndex: selPara === i ? 5 : 0 }}>
-            <SelectableParagraph
-              text={p}
-              th={th}
-              active={selPara === i}
-              tint={markerAt(idx, i)?.color}
-              onTap={() => { if (selPara !== null) clearSel(); else setChrome((c) => !c); }}
-              onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setSelPara(i); setSelText(''); setSelFirst(''); setChrome(false); }}
-              onSelect={(t, f) => { if (t) { setSelPara(i); setSelText(t); setSelFirst(f); setChrome(false); } else if (selPara === i) clearSel(); }}
-              onAction={onPill}
-              exact={settings.exactSelect !== false}
-              textStyle={{
-                color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
-                fontFamily: font, fontWeight: boldish ? '700' : undefined, textAlign: settings.align ?? 'left',
-              }}
-            />
-          </View>
+          <Para
+            key={i}
+            i={i}
+            text={p}
+            th={th}
+            thKey={`${th.sheet}${th.head}${th.ring}${th.accent}${th.muted}${th.text}`}
+            styleKey={`${size}|${font}|${settings.lineHeight}|${settings.opacity}|${boldish}|${settings.align}|${th.text}`}
+            textStyle={{
+              color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
+              fontFamily: font, fontWeight: boldish ? '700' : undefined, textAlign: settings.align ?? 'left',
+            }}
+            spacing={settings.paraSpacing}
+            active={selPara === i}
+            live={i >= win[0] && i <= win[1]}
+            tint={markerAt(idx, i)?.color}
+            exact={settings.exactSelect !== false}
+            H={H}
+            onBox={onBox}
+          />
         ))}
         <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, textAlign: 'center', marginTop: 8 }}>
           Press and hold a paragraph, then drag across the words you want

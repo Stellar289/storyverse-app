@@ -4,8 +4,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon } from '../components/Icons';
-import { AiConfig, aiReady, askAi, defaultAi, loadAi } from '../lib/ai';
-import { ASSISTANT_SYSTEM, chapterSummary, consistencyHints, mentions, projectContext, questionsFor, searchProject } from '../lib/storytools';
+import { AiConfig, ChatMsg, aiReady, askAi, chatAi, defaultAi, loadAi } from '../lib/ai';
+import { ASSISTANT_SYSTEM, CHAT_SYSTEM, chapterSummary, consistencyHints, mentions, projectContext, questionsFor, searchProject } from '../lib/storytools';
 import { Project, loadProject, saveProject, uid } from '../lib/studio';
 import { RootParams } from '../navTypes';
 import { F, useTheme } from '../theme';
@@ -38,6 +38,12 @@ export default function Assistant({ route, navigation }: NativeStackScreenProps<
   if (!p) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
 
   const say = (m: Omit<Msg, 'id'>) => setMsgs((x) => [...x, { id: uid(), ...m }]);
+
+  // Free conversation with memory of everything said in this chat.
+  const converse = async (text: string) => {
+    const past: ChatMsg[] = msgs.filter((m) => m.id !== 'hi').slice(-14).map((m) => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text }));
+    return chatAi(ai, `${CHAT_SYSTEM}\n\n--- Story project ---\n${projectContext(p, 3000)}`, [...past, { role: 'user', content: text }], { temperature: 0.85, maxTokens: 1800 });
+  };
 
   const ask = async (text: string, kind?: string) => {
     say({ from: 'me', text });
@@ -78,11 +84,11 @@ export default function Assistant({ route, navigation }: NativeStackScreenProps<
       } else if (/^(what|when|where) /.test(lower) || /find|recall|mention/.test(lower)) {
         const word = text.replace(/^(what|when|where|find|recall|did|happened|about|the|is|are|was)\b\s*/gi, '').replace(/[?.]+$/, '').trim();
         const hits = searchProject(p, word.length > 2 ? word : text).slice(0, 6);
-        if (aiReady(ai)) say({ from: 'bot', text: await askAi(ai, ASSISTANT_SYSTEM, `${projectContext(p)}\n\nAuthor's question: ${text}`), keep: true });
+        if (aiReady(ai)) say({ from: 'bot', text: await converse(text), keep: true });
         else say({ from: 'bot', text: hits.length ? `Here is what your project says about "${word}":\n\n${hits.map((h) => `• ${h.kind}: ${h.title}\n  ${h.snippet}`).join('\n')}` : `I found nothing about "${word}" in this project.` });
       } else {
         // brainstorm and free questions need the AI helper
-        if (aiReady(ai)) say({ from: 'bot', text: await askAi(ai, ASSISTANT_SYSTEM, `${projectContext(p)}\n\nAuthor's request: ${k === 'brainstorm' ? 'Brainstorm 5 directions the story could take next, based only on what is established. Offer them as options.' : text}`), keep: true });
+        if (aiReady(ai)) say({ from: 'bot', text: await converse(k === 'brainstorm' ? 'Brainstorm 5 fresh, specific directions this story could take next. Be inventive, and give a line on why each could work.' : text), keep: true });
         else {
           const q = questionsFor(p).slice(0, 4);
           say({ from: 'bot', text: `Brainstorming with fresh ideas needs the optional AI helper (Settings, then AI helper). In the meantime, these questions can open things up:\n\n${(q.length ? q : ['What is the worst thing that could happen to your main character next?', 'Who knows something the main character does not?']).map((x) => `• ${x}`).join('\n')}` });

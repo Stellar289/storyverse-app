@@ -1,3 +1,4 @@
+import GenreCard from '../components/GenreCard';
 import FillImage from '../components/FillImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DEFAULT_STORY_ART } from '../lib/defaultArt';
@@ -288,14 +289,11 @@ export default function Home() {
 
         {/* Genres */}
         {head('Browse genres')}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20, paddingTop: 12 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingTop: 12 }}>
           {GENRES.map((g) => (
-            <Pressable key={g.name} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: g.color }} />
-              <Text style={{ color: t.text, fontSize: 13.5, fontFamily: F.med }}>{g.name}</Text>
-            </Pressable>
+            <GenreCard key={g.name} genre={g} width={176} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} />
           ))}
-        </View>
+        </ScrollView>
 
         {/* Recent activity */}
         {recentActivity.length > 0 && (

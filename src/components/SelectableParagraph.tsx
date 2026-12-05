@@ -16,6 +16,7 @@ type Props = {
   onLongPress: () => void;
   onSelect: (text: string, firstWord: string) => void;
   onAction: (a: PillAction) => void;
+  live?: boolean; // exact mode only: false draws plain text (cheap) until the paragraph is near the screen
   exact?: boolean; // true: drag native handles to pick exact letters; false: pick whole words
 };
 
@@ -23,7 +24,7 @@ const PILL_H = 58;
 
 // A paragraph. A normal one is plain selectable-looking text. After a long press it turns into
 // words you can touch and drag across; a pill of actions floats above the chosen words.
-export default function SelectableParagraph({ text, textStyle, th, active, tint, onTap, onLongPress, onSelect, onAction, exact }: Props) {
+export default function SelectableParagraph({ text, textStyle, th, active, tint, onTap, onLongPress, onSelect, onAction, exact, live = true }: Props) {
   const words = useMemo(() => text.match(/\S+\s*/g) ?? [], [text]);
   const rects = useRef<Rect[]>([]);
   const box = useRef({ x: 0, y: 0 });
@@ -77,6 +78,7 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
   const [rng, setRng] = useState<[number, number] | null>(null);
   const [lines, setLines] = useState<{ text: string; x: number; y: number; width: number; height: number }[]>([]);
   const input = useRef<TextInput>(null);
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touch = useRef<{ t: number; x: number; y: number } | null>(null);
   // when the reader closes the pill from outside, drop the highlight too
   React.useEffect(() => { if (!active && rng) { setRng(null); input.current?.blur(); } }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,6 +102,13 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
       const l = lines[lines.length - 1];
       return l ? { l, frac: 0 } : null;
     };
+    if (!live && !rng) {
+      return (
+        <View style={{ marginTop: -PILL_H, paddingTop: PILL_H }}>
+          <Text onPress={onTap} style={[textStyle, { backgroundColor: tint ? tint + '30' : 'transparent' }]}>{text}</Text>
+        </View>
+      );
+    }
     const at = rng ? lineAt(rng[0]) : null;
     const pw = 6 * 50 + 16;
     const pLeft = at ? Math.min(Math.max(0, at.l.x + at.frac * at.l.width - pw / 2), Math.max(0, width - pw)) : 0;
@@ -128,7 +137,9 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
             const { start, end } = e.nativeEvent.selection;
             const lo = Math.min(start, end); const hi = Math.max(start, end);
             const sel = text.slice(lo, hi).trim();
-            if (!sel) { if (rng) { setRng(null); onSelect('', ''); } return; }
+            if (clearTimer.current) { clearTimeout(clearTimer.current); clearTimer.current = null; }
+            // Android briefly reports an empty selection while you lift your finger; only clear if it stays empty.
+            if (!sel) { if (rng) clearTimer.current = setTimeout(() => { setRng(null); onSelect('', ''); }, 700); return; }
             setRng([lo, hi]);
             onSelect(sel, (sel.match(/^\S+/) ?? [''])[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
           }}
