@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { loadNotes, loadVocab } from '../lib/store';
-import { AccentKey, Appearance, accentKeys, accents } from '../theme';
+import { AccentKey, Appearance, StyleKey, accentKeys, accents, styleNames } from '../theme';
 import FillImage from '../components/FillImage';
 import Avatar from '../components/Avatar';
 import { Grad } from '../components/Grad';
@@ -174,10 +174,35 @@ export default function Profile() {
           })}
         </View>
 
+        {/* App style */}
+        <View style={{ marginHorizontal: 20, marginTop: 12, padding: 16, borderRadius: 22, backgroundColor: t.card, borderWidth: t.style === 'glass' ? 1 : 0, borderColor: t.border }}>
+          <Text style={{ color: t.text, fontSize: 14, fontFamily: F.semi, marginBottom: 12 }}>App style</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {(['regular', 'glass', 'mono'] as StyleKey[]).map((k) => {
+              const on = app.style === k;
+              const dk = t.mode === 'dark';
+              const bg = k === 'mono' ? (dk ? '#000' : '#FFF') : k === 'glass' ? (dk ? '#1A1440' : '#D9DEFF') : (dk ? '#15151C' : '#F3F3F8');
+              const bar = k === 'mono' ? (dk ? '#FFF' : '#000') : k === 'glass' ? '#8E7CFF' : t.accent;
+              const card = k === 'glass' ? 'rgba(255,255,255,0.28)' : k === 'mono' ? (dk ? '#222' : '#E4E4E4') : (dk ? '#262630' : '#FFFFFF');
+              return (
+                <Pressable key={k} onPress={async () => setApp(await saveApp({ style: k }))} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+                  <View style={{ width: '100%', height: 74, borderRadius: 16, backgroundColor: bg, borderWidth: 2.5, borderColor: on ? t.accent : t.border, padding: 8, gap: 5, justifyContent: 'center' }}>
+                    <View style={{ height: 8, width: '55%', borderRadius: 4, backgroundColor: bar }} />
+                    <View style={{ height: 18, borderRadius: 7, backgroundColor: card, borderWidth: k === 'glass' ? 1 : 0, borderColor: 'rgba(255,255,255,0.5)' }} />
+                    <View style={{ height: 8, width: '80%', borderRadius: 4, backgroundColor: card }} />
+                  </View>
+                  <Text style={{ color: on ? t.text : t.muted, fontSize: 12, fontFamily: on ? F.semi : F.reg }}>{styleNames[k]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg, marginTop: 10 }}>Each style has a light and a dark version. Use the switch above to pick which.</Text>
+        </View>
+
         {/* Color theme */}
         <View style={{ marginHorizontal: 20, marginTop: 12, padding: 16, borderRadius: 22, backgroundColor: t.card }}>
-          <Text style={{ color: t.text, fontSize: 14, fontFamily: F.semi, marginBottom: 12 }}>Color theme</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={{ color: t.text, fontSize: 14, fontFamily: F.semi, marginBottom: 12 }}>Color theme{t.style === 'mono' ? ' (not used in Black and white)' : ''}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', opacity: t.style === 'mono' ? 0.35 : 1 }}>
             {accentKeys.map((k: AccentKey) => {
               const on = app.accent === k;
               const g = t.mode === 'dark' ? accents[k].dark : accents[k].light;

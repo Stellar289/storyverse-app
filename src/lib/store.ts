@@ -59,6 +59,8 @@ export type ReaderSettings = {
   customBg: string; // hex, used by the Personal theme
   customText: string; // hex, used by the Personal theme
   bgImage?: string; // picture behind the text (Personal theme)
+  align?: 'left' | 'justify';
+  exactSelect?: boolean; // drag native handles for exact letters (default on)
   bgDim: number; // 0 to 0.85, darkens the picture so the text stays readable
 };
 

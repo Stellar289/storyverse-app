@@ -106,8 +106,9 @@ export default function SelectionSheet({ visible, paragraph, before, th, ai, boo
   const label = { color: th.label, fontSize: 11, letterSpacing: 1, fontFamily: F.semi, marginTop: 16, marginBottom: 8 } as const;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: th.sheet, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1 }} onPress={onClose} />
+      <View style={{ height: '82%', marginHorizontal: 10, marginBottom: insets.bottom + 10, backgroundColor: th.sheet, borderRadius: 32, borderWidth: 1, borderColor: th.border, paddingTop: 16, paddingBottom: 8, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }}>
           <Pressable onPress={onClose} hitSlop={12} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: th.chip, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: th.head, fontSize: 20, marginTop: -2 }}>‹</Text>

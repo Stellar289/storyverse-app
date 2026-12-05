@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, Text, TextStyle, View } from 'react-native';
+import { PanResponder, Pressable, Text, TextInput, TextStyle, View } from 'react-native';
 import { F, ReaderTheme } from '../theme';
 import { CloseIcon, CopyIcon, DictIcon, HeadphonesIcon, MarkerIcon, SparkleIcon } from './Icons';
 
@@ -16,13 +16,14 @@ type Props = {
   onLongPress: () => void;
   onSelect: (text: string, firstWord: string) => void;
   onAction: (a: PillAction) => void;
+  exact?: boolean; // true: drag native handles to pick exact letters; false: pick whole words
 };
 
 const PILL_H = 58;
 
 // A paragraph. A normal one is plain selectable-looking text. After a long press it turns into
 // words you can touch and drag across; a pill of actions floats above the chosen words.
-export default function SelectableParagraph({ text, textStyle, th, active, tint, onTap, onLongPress, onSelect, onAction }: Props) {
+export default function SelectableParagraph({ text, textStyle, th, active, tint, onTap, onLongPress, onSelect, onAction, exact }: Props) {
   const words = useMemo(() => text.match(/\S+\s*/g) ?? [], [text]);
   const rects = useRef<Rect[]>([]);
   const box = useRef({ x: 0, y: 0 });
@@ -73,9 +74,60 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [hit, words]);
 
+  const [hasSel, setHasSel] = useState(false);
+  const [initSel, setInitSel] = useState<{ start: number; end: number } | undefined>({ start: 0, end: (text.match(/^\S+/) ?? [''])[0].length });
+
   if (!active) {
     return (
       <Text onPress={onTap} onLongPress={onLongPress} style={[textStyle, tint ? { backgroundColor: tint + '40' } : null]}>{text}</Text>
+    );
+  }
+
+  const act = (a: PillAction, icon: React.ReactNode, label: string) => (
+    <Pressable key={a} onPress={() => onAction(a)} style={{ width: 50, height: 46, alignItems: 'center', justifyContent: 'center' }}>
+      {icon}
+      <Text style={{ color: th.head, fontSize: 9.5, fontFamily: F.med, marginTop: 3 }}>{label}</Text>
+    </Pressable>
+  );
+
+  if (exact) {
+    return (
+      <View style={{ marginTop: -PILL_H, paddingTop: PILL_H }}>
+        <TextInput
+          multiline
+          autoFocus
+          value={text}
+          onChangeText={() => {}}
+          showSoftInputOnFocus={false}
+          contextMenuHidden
+          scrollEnabled={false}
+          selection={initSel}
+          selectionColor={th.accent + '88'}
+          cursorColor={th.accent}
+          onSelectionChange={(e) => {
+            const { start, end } = e.nativeEvent.selection;
+            if (initSel) setInitSel(undefined);
+            const lo = Math.min(start, end); const hi = Math.max(start, end);
+            const sel = text.slice(lo, hi).trim();
+            setHasSel(sel.length > 0);
+            onSelect(sel, (sel.match(/^\S+/) ?? [''])[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+          }}
+          style={[textStyle, { padding: 0, margin: 0, textAlignVertical: 'top', backgroundColor: tint ? tint + '30' : 'transparent' }]}
+        />
+        {hasSel && (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' }}>
+            <View style={{ height: 52, borderRadius: 26, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: th.sheet, borderWidth: 1, borderColor: th.ring }}>
+              {act('mark', <MarkerIcon color={th.head} size={20} />, 'Mark')}
+              {act('meaning', <DictIcon color={th.head} size={20} />, 'Meaning')}
+              {act('explain', <SparkleIcon color={th.head} size={20} />, 'Explain')}
+              {act('copy', <CopyIcon color={th.head} size={20} />, 'Copy')}
+              {act('listen', <HeadphonesIcon color={th.head} size={20} />, 'Listen')}
+              {act('close', <CloseIcon color={th.muted} size={18} />, 'Done')}
+            </View>
+          </View>
+        )}
+        {!hasSel && <Text style={{ color: th.muted, fontSize: 11, fontFamily: F.reg, marginTop: 4 }}>Drag the handles to choose exactly what you want</Text>}
+      </View>
     );
   }
 
@@ -92,12 +144,6 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
     pillLeft = Math.min(Math.max(0, (left + right) / 2 - pw / 2), Math.max(0, width - pw));
     pillTop = (a ? a.y : 0) + PILL_H - 56;
   }
-  const act = (a: PillAction, icon: React.ReactNode, label: string) => (
-    <Pressable key={a} onPress={() => onAction(a)} style={{ width: 50, height: 46, alignItems: 'center', justifyContent: 'center' }}>
-      {icon}
-      <Text style={{ color: th.head, fontSize: 9.5, fontFamily: F.med, marginTop: 3 }}>{label}</Text>
-    </Pressable>
-  );
 
   return (
     <View style={{ marginTop: -PILL_H, paddingTop: PILL_H }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>

@@ -13,7 +13,7 @@ import SelectionSheet from '../components/SelectionSheet';
 import SelectableParagraph, { PillAction } from '../components/SelectableParagraph';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { BackIcon, BookmarkIcon, MarkerIcon, SearchIcon } from '../components/Icons';
+import { BackIcon, BookmarkIcon, HeadphonesIcon, ListIcon, MarkerIcon, SearchIcon } from '../components/Icons';
 import { AiConfig, defaultAi, loadAi } from '../lib/ai';
 import {
   Book, Chapter, MARKER_COLORS, Marker, ReaderSettings, addReadingMinutes, defaultSettings, loadBooks, loadChapters,
@@ -279,9 +279,10 @@ export default function Reader({ route, navigation }: Props) {
               onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setSelPara(i); setSelText(''); setSelFirst(''); setChrome(false); }}
               onSelect={(t, f) => { setSelText(t); setSelFirst(f); }}
               onAction={onPill}
+              exact={settings.exactSelect !== false}
               textStyle={{
                 color: th.text, opacity: settings.opacity, fontSize: size, lineHeight: size * settings.lineHeight,
-                fontFamily: font, fontWeight: boldish ? '700' : undefined,
+                fontFamily: font, fontWeight: boldish ? '700' : undefined, textAlign: settings.align ?? 'left',
               }}
             />
           </View>
@@ -335,7 +336,7 @@ export default function Reader({ route, navigation }: Props) {
       {/* Press and hold menu: markers and word help */}
       <Modal visible={menu !== null} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
         <Pressable onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
-          <Pressable onPress={() => {}} style={{ backgroundColor: th.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, paddingBottom: insets.bottom + 20 }}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: th.sheet, borderRadius: 32, margin: 10, marginBottom: insets.bottom + 10, padding: 22, borderWidth: 1, borderColor: th.border }}>
             <Text numberOfLines={2} style={{ color: th.muted, fontFamily: F.reg, fontSize: 13, lineHeight: 18 }}>{menu !== null ? ch.paras[menu] : ''}</Text>
             <Text style={{ color: th.label, fontFamily: F.med, fontSize: 12, letterSpacing: 1, marginTop: 16 }}>MARK THIS PART</Text>
             <TextInput value={mLabel} onChangeText={setMLabel} placeholder="Add a label (optional)" placeholderTextColor={th.muted}
@@ -402,36 +403,35 @@ export default function Reader({ route, navigation }: Props) {
       {/* Reader settings */}
       <Modal visible={panel} transparent animationType="slide" onRequestClose={() => setPanel(false)}>
         <Pressable style={{ flex: 1 }} onPress={() => setPanel(false)} />
-        <View style={{ maxHeight: '85%', backgroundColor: th.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 12, paddingBottom: insets.bottom + 16 }}>
+        <View style={{ maxHeight: '88%', marginHorizontal: 10, marginBottom: insets.bottom + 10, backgroundColor: th.sheet, borderRadius: 32, paddingTop: 10, borderWidth: 1, borderColor: th.border }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: th.ring, alignSelf: 'center' }} />
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 12 }}>
-            <Text style={[lbl, { color: th.label }]}>THEME</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
+            {/* theme swatches */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               {THEME_KEYS.map((k) => {
                 const r = k === 'custom' ? resolveReader(settings) : readerThemes[k];
                 const bg = k === 'custom' ? settings.customBg : r.bg;
                 const on = settings.theme === k;
                 return (
-                  <Pressable key={k} onPress={() => changeSettings({ theme: k })} style={{ width: '29%', alignItems: 'center' }}>
-                    <View style={{ height: 46, alignSelf: 'stretch', borderRadius: 12, backgroundColor: bg, borderWidth: 2, borderColor: on ? th.accent : th.border, marginBottom: 6, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: k === 'custom' ? settings.customText : r.text, fontFamily: F.serif, fontSize: 16 }}>Aa</Text>
+                  <Pressable key={k} onPress={() => changeSettings({ theme: k })} style={{ alignItems: 'center', gap: 6 }}>
+                    <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: bg, borderWidth: on ? 3 : 1.5, borderColor: on ? th.accent : th.border, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: k === 'custom' ? settings.customText : r.text, fontFamily: F.serif, fontSize: 17 }}>Aa</Text>
                     </View>
-                    <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg }}>{r.name}</Text>
+                    <Text numberOfLines={1} style={{ color: on ? th.head : th.muted, fontSize: 10, fontFamily: on ? F.semi : F.reg, width: 52, textAlign: 'center' }}>{r.name.split(' ')[0]}</Text>
                   </Pressable>
                 );
               })}
             </View>
 
             {settings.theme === 'custom' && (
-              <>
-                <Text style={[lbl, { color: th.label }]}>PERSONAL COLORS</Text>
-                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginBottom: 6 }}>Page</Text>
+              <View style={{ marginTop: 14, padding: 14, borderRadius: 22, backgroundColor: th.chip }}>
+                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginBottom: 8 }}>Page color</Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {SWATCH_BG.map((c) => (
                     <Pressable key={c} onPress={() => changeSettings({ customBg: c, bgImage: undefined })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customBg === c && !settings.bgImage ? th.accent : th.border }} />
                   ))}
                 </View>
-                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 12, marginBottom: 6 }}>Text</Text>
+                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 12, marginBottom: 8 }}>Text color</Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {SWATCH_TEXT.map((c) => (
                     <Pressable key={c} onPress={() => changeSettings({ customText: c })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customText === c ? th.accent : th.border }} />
@@ -442,7 +442,7 @@ export default function Reader({ route, navigation }: Props) {
                     <Text style={{ color: th.btnText, fontFamily: F.semi, fontSize: 13 }}>{settings.bgImage ? 'Change picture' : 'Use a picture'}</Text>
                   </Pressable>
                   {settings.bgImage ? (
-                    <Pressable onPress={() => changeSettings({ bgImage: undefined })} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: th.chip }}>
+                    <Pressable onPress={() => changeSettings({ bgImage: undefined })} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: th.sheet }}>
                       <Text style={{ color: th.head, fontFamily: F.med, fontSize: 13 }}>Remove</Text>
                     </Pressable>
                   ) : null}
@@ -453,38 +453,76 @@ export default function Reader({ route, navigation }: Props) {
                     <Slider value={settings.bgDim / 0.85} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ bgDim: Math.round(v * 0.85 * 100) / 100 })} />
                   </>
                 ) : null}
-              </>
+              </View>
             )}
 
-            <Text style={[lbl, { color: th.label }]}>FONT</Text>
+            {/* quick tiles */}
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+              {([
+                ['Listen', HeadphonesIcon, () => { setPanel(false); listenFrom(0); }],
+                ['Search', SearchIcon, () => { setPanel(false); setFind(true); }],
+                ['Chapters', ListIcon, () => { setPanel(false); setToc(true); }],
+                ['Markers', MarkerIcon, () => { setPanel(false); setMList(true); }],
+              ] as [string, (p: { color: string; size?: number }) => React.ReactElement, () => void][]).map(([label, Ic, go]) => (
+                <Pressable key={label} onPress={go} style={{ flex: 1, height: 74, borderRadius: 22, backgroundColor: th.chip, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <Ic color={th.head} size={22} />
+                  <Text style={{ color: th.head, fontSize: 12, fontFamily: F.med }}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={[lbl, { color: th.head, fontSize: 15, letterSpacing: 0 }]}>Text</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {FONTS.map((f) => {
                 const on = settings.font === f;
                 return (
                   <Pressable key={f} onPress={() => changeSettings({ font: f })}
-                    style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: on ? th.btn : th.chip }}>
-                    <Text style={{ fontSize: 13, color: on ? th.btnText : th.head, fontFamily: bodyFont(f, 'Regular') }}>{f}</Text>
+                    style={{ flex: 1, height: 78, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: th.chip, borderWidth: 2.5, borderColor: on ? th.accent : 'transparent' }}>
+                    <Text style={{ fontSize: 26, color: th.head, fontFamily: bodyFont(f, 'Regular') }}>Aa</Text>
+                    <Text style={{ fontSize: 11, color: on ? th.head : th.muted, fontFamily: F.med, marginTop: 2 }}>{f === 'Literata' ? 'Literata' : f === 'Rubik' ? 'Rubik' : f}</Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <Text style={[lbl, { color: th.label }]}>WEIGHT</Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {WEIGHTS.map((w) => {
-                const on = settings.weight === w;
-                return (
-                  <Pressable key={w} onPress={() => changeSettings({ weight: w })}
-                    style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: on ? th.btn : th.chip }}>
-                    <Text style={{ fontSize: 13, color: on ? th.btnText : th.head, fontFamily: F.med }}>{w}</Text>
-                  </Pressable>
-                );
-              })}
+            <Text style={[lbl, { color: th.head, fontSize: 15, letterSpacing: 0 }]}>Typography</Text>
+            <View style={{ borderRadius: 22, backgroundColor: th.chip, paddingHorizontal: 16, paddingVertical: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 52 }}>
+                <Text style={{ color: th.head, fontSize: 15, fontFamily: F.med, flex: 1 }}>Font size</Text>
+                <Pressable onPress={() => changeSettings({ fontSize: Math.max(14, size - 1) })} style={stepBtn(th)}><Text style={{ color: th.head, fontSize: 15 }}>A</Text></Pressable>
+                <Text style={{ color: th.muted, width: 38, textAlign: 'center', fontFamily: F.med }}>{size}</Text>
+                <Pressable onPress={() => changeSettings({ fontSize: Math.min(28, size + 1) })} style={stepBtn(th)}><Text style={{ color: th.head, fontSize: 22 }}>A</Text></Pressable>
+              </View>
+              <View style={{ height: 1, backgroundColor: th.border }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 52 }}>
+                <Text style={{ color: th.head, fontSize: 15, fontFamily: F.med, flex: 1 }}>Weight</Text>
+                <View style={{ flexDirection: 'row', backgroundColor: th.sheet, borderRadius: 14, padding: 3 }}>
+                  {WEIGHTS.map((w) => {
+                    const on = settings.weight === w;
+                    return (
+                      <Pressable key={w} onPress={() => changeSettings({ weight: w })} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 11, backgroundColor: on ? th.btn : 'transparent' }}>
+                        <Text style={{ fontSize: 12, color: on ? th.btnText : th.muted, fontFamily: F.med }}>{w}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+              <View style={{ height: 1, backgroundColor: th.border }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 52 }}>
+                <Text style={{ color: th.head, fontSize: 15, fontFamily: F.med, flex: 1 }}>Alignment</Text>
+                {(['left', 'justify'] as const).map((al) => {
+                  const on = (settings.align ?? 'left') === al;
+                  return (
+                    <Pressable key={al} onPress={() => changeSettings({ align: al })} style={[stepBtn(th), { backgroundColor: on ? th.btn : th.sheet }]}>
+                      <View style={{ gap: 3, width: 18 }}>
+                        {[18, al === 'left' ? 11 : 18, 18, al === 'left' ? 8 : 18].map((w, i) => <View key={i} style={{ height: 2, width: w, borderRadius: 1, backgroundColor: on ? th.btnText : th.head }} />)}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
 
-            <Row label="TEXT SIZE" th={th} left="A" right="A" rightBig>
-              <Slider value={(size - 14) / 14} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ fontSize: Math.round(14 + v * 14) })} />
-            </Row>
             <Row label="LINE HEIGHT" th={th} left="≡" right="☰">
               <Slider value={(settings.lineHeight - 1.3) / 1} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ lineHeight: Math.round((1.3 + v) * 20) / 20 })} />
             </Row>
@@ -495,11 +533,20 @@ export default function Reader({ route, navigation }: Props) {
               <Slider value={(settings.opacity - 0.5) / 0.5} track={th.track} fill={th.fill} onChange={(v) => changeSettings({ opacity: Math.round((0.5 + v * 0.5) * 20) / 20 })} />
             </Row>
 
-            <View style={{ borderRadius: 14, backgroundColor: th.chip, padding: 14, marginTop: 20 }}>
-              <Text style={{ color: th.text, opacity: settings.opacity, fontFamily: font, fontSize: size, lineHeight: size * settings.lineHeight }}>
+            <View style={{ borderRadius: 22, backgroundColor: th.chip, padding: 16, marginTop: 20 }}>
+              <Text style={{ color: th.text, opacity: settings.opacity, fontFamily: font, fontSize: size, lineHeight: size * settings.lineHeight, textAlign: settings.align ?? 'left' }}>
                 The quick brown fox jumps over the lazy dog.
               </Text>
             </View>
+            <Pressable onPress={() => changeSettings({ exactSelect: settings.exactSelect === false })} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, padding: 16, borderRadius: 22, backgroundColor: th.chip }}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={{ color: th.head, fontSize: 15, fontFamily: F.med }}>Pick exact letters</Text>
+                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{settings.exactSelect === false ? 'Off: drag across whole words' : 'On: drag the handles, like any text'}</Text>
+              </View>
+              <View style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: settings.exactSelect === false ? th.border : th.btn, justifyContent: 'center', paddingHorizontal: 3, alignItems: settings.exactSelect === false ? 'flex-start' : 'flex-end' }}>
+                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: settings.exactSelect === false ? th.muted : th.btnText }} />
+              </View>
+            </Pressable>
             <Pressable onPress={() => changeSettings({ ...defaultSettings })} style={{ alignSelf: 'center', marginTop: 16 }}>
               <Text style={{ color: th.muted, fontFamily: F.med, fontSize: 13 }}>Reset to defaults</Text>
             </Pressable>
@@ -588,5 +635,7 @@ function Row({ label, th, left, right, rightBig, children }: {
     </>
   );
 }
+
+const stepBtn = (th: { sheet: string }) => ({ width: 44, height: 36, borderRadius: 12, backgroundColor: th.sheet, alignItems: 'center', justifyContent: 'center', marginLeft: 6 } as const);
 
 const lbl = { fontSize: 12, letterSpacing: 1, fontFamily: F.semi, marginTop: 20, marginBottom: 10 } as const;
