@@ -82,7 +82,7 @@ export default function Profile() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
         {/* Banner */}
         <View style={{ height: 190 + insets.top, backgroundColor: t.card2, overflow: 'hidden' }}>
           {app.cover ? (

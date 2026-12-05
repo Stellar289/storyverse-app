@@ -277,7 +277,7 @@ export default function Reader({ route, navigation }: Props) {
               tint={markerAt(idx, i)?.color}
               onTap={() => { if (selPara !== null) clearSel(); else setChrome((c) => !c); }}
               onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setSelPara(i); setSelText(''); setSelFirst(''); setChrome(false); }}
-              onSelect={(t, f) => { setSelText(t); setSelFirst(f); }}
+              onSelect={(t, f) => { if (t) { setSelPara(i); setSelText(t); setSelFirst(f); setChrome(false); } else if (selPara === i) clearSel(); }}
               onAction={onPill}
               exact={settings.exactSelect !== false}
               textStyle={{

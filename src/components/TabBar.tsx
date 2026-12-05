@@ -62,7 +62,7 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
   const dark = t.mode === 'dark';
   if (kb) return null;
   return (
-    <View pointerEvents="box-none" style={{ backgroundColor: 'transparent', paddingHorizontal: 22, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 8) + 8 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'transparent', paddingHorizontal: 22, paddingBottom: Math.max(insets.bottom, 8) + 8 }}>
       <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
         <View
           style={{

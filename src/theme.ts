@@ -25,8 +25,8 @@ type Base = Omit<Theme, 'accent' | 'accentText' | 'link' | 'grad' | 'glow' | 'st
 const darkBase: Base = { mode: 'dark', bg: '#0B0B0F', card: '#15151B', card2: '#1E1E26', border: '#272731', text: '#F5F5F7', muted: '#9A9AA8' };
 const lightBase: Base = { mode: 'light', bg: '#FFFFFF', card: '#F2F6FC', card2: '#EAF1FF', border: '#E2EAF5', text: '#0E2240', muted: '#4A5F7C' };
 
-const glassDark: Base = { mode: 'dark', bg: '#0A0816', card: 'rgba(255,255,255,0.07)', card2: 'rgba(255,255,255,0.12)', border: 'rgba(255,255,255,0.18)', text: '#F7F6FF', muted: '#A9A6C4' };
-const glassLight: Base = { mode: 'light', bg: '#ECEEFF', card: 'rgba(255,255,255,0.62)', card2: 'rgba(255,255,255,0.85)', border: 'rgba(255,255,255,0.95)', text: '#14183A', muted: '#55598A' };
+const glassDark: Base = { mode: 'dark', bg: '#0B0A1C', card: '#1A1830', card2: '#25223F', border: 'rgba(255,255,255,0.20)', text: '#F7F6FF', muted: '#A9A6C4' };
+const glassLight: Base = { mode: 'light', bg: '#E4E8FF', card: '#F5F6FF', card2: '#FFFFFF', border: 'rgba(255,255,255,1)', text: '#14183A', muted: '#55598A' };
 const monoDark: Base = { mode: 'dark', bg: '#000000', card: '#111111', card2: '#1C1C1C', border: '#2B2B2B', text: '#FFFFFF', muted: '#9C9C9C' };
 const monoLight: Base = { mode: 'light', bg: '#FFFFFF', card: '#F3F3F3', card2: '#E8E8E8', border: '#DCDCDC', text: '#000000', muted: '#5C5C5C' };
 

@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -58,14 +59,27 @@ function StatusScrim({ route }: { route: string }) {
 }
 
 // Glass style: soft colored light drifting behind the frosted cards.
-function Aurora() {
+function Aurora({ route }: { route: string }) {
   const t = useTheme();
-  if (t.style !== 'glass') return null;
+  if (t.style !== 'glass' || FULL_BLEED.has(route)) return null;
   const dk = t.mode === 'dark';
+  const a = dk ? 0.34 : 0.3;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, overflow: 'hidden' }}>
-      <LinearGradient colors={[t.grad[0] + (dk ? '30' : '38'), 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.6 }} style={{ position: 'absolute', left: -60, top: -40, width: 420, height: 420, borderRadius: 210 }} />
-      <LinearGradient colors={['transparent', t.grad[1] + (dk ? '33' : '30')]} start={{ x: 0.1, y: 0.2 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', right: -90, bottom: 60, width: 460, height: 460, borderRadius: 230 }} />
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40 }}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <RadialGradient id="g1" cx="12%" cy="8%" rx="70%" ry="45%" fx="12%" fy="8%">
+            <Stop offset="0" stopColor={t.grad[0]} stopOpacity={a} />
+            <Stop offset="1" stopColor={t.grad[0]} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="g2" cx="95%" cy="70%" rx="75%" ry="45%" fx="95%" fy="70%">
+            <Stop offset="0" stopColor={dk ? '#B06BFF' : '#C58BFF'} stopOpacity={a * 0.9} />
+            <Stop offset="1" stopColor={dk ? '#B06BFF' : '#C58BFF'} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#g1)" />
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#g2)" />
+      </Svg>
     </View>
   );
 }
@@ -131,7 +145,7 @@ export default function App() {
         <Stack.Screen name="Assistant" component={Assistant} />
         <Stack.Screen name="ProjSearch" component={ProjSearch} />
       </Stack.Navigator>
-      <Aurora />
+      <Aurora route={route} />
       <StatusScrim route={route} />
     </NavigationContainer>
     </SafeAreaProvider>

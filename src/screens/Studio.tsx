@@ -12,6 +12,7 @@ import { loadApp } from '../lib/settings';
 import { Status, Summary, ago, createProject, getDaily, importProject, listProjects } from '../lib/studio';
 import { BulbIcon, ChatSparkIcon, DownloadIcon, GlobeIcon, NibIcon, PeopleIcon, PlusIcon, RouteIcon, SearchIcon } from '../components/Icons';
 import { Grad } from '../components/Grad';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ART } from '../lib/art.generated';
 import { F, useTheme } from '../theme';
 
@@ -88,18 +89,26 @@ export default function Studio() {
         </View>
 
         {/* Today */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 20, marginTop: 18, padding: 16, borderRadius: 24, backgroundColor: t.card, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: t.accent, opacity: 0.08, right: -50, top: -70 }} />
-          <Ring progress={pct} color={t.accent} grad={t.grad} track={t.border}>
-            <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{daily}</Text>
-            <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>words</Text>
-          </Ring>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontFamily: F.semi }}>{pct >= 1 ? 'Goal reached today' : "Today's writing"}</Text>
-            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 3 }}>
-              {pct >= 1 ? 'Beautiful work.' : `${Math.max(0, goal - daily)} more words to reach ${goal}`}
-            </Text>
-            <Text style={{ color: t.link, fontSize: 12, fontFamily: F.med, marginTop: 8 }}>{list.length} stor{list.length === 1 ? 'y' : 'ies'} · {total.toLocaleString()} words in all</Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 18 }}>
+          <View style={{ flex: 1.25, padding: 14, borderRadius: 26, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' }}>
+            <Ring progress={pct} color={t.accent} grad={t.grad} track={t.border}>
+              <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>{daily}</Text>
+              <Text style={{ color: t.muted, fontSize: 9, fontFamily: F.reg }}>today</Text>
+            </Ring>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 14, fontFamily: F.semi }}>{pct >= 1 ? 'Goal reached' : 'Daily goal'}</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{pct >= 1 ? 'Beautiful work.' : `${Math.max(0, goal - daily)} to go`}</Text>
+            </View>
+          </View>
+          <View style={{ flex: 1, gap: 10 }}>
+            <View style={{ flex: 1, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+              <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>{list.length}</Text>
+              <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>stor{list.length === 1 ? 'y' : 'ies'}</Text>
+            </View>
+            <View style={{ flex: 1, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+              <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>{total.toLocaleString()}</Text>
+              <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>words in all</Text>
+            </View>
           </View>
         </View>
 
@@ -131,22 +140,42 @@ export default function Studio() {
 
         {/* Tools */}
         <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi, marginHorizontal: 20, marginTop: items.length ? 0 : 6 }}>Build your story</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20, marginTop: 12 }}>
-          {tools.map(({ art, Icon, name, sub, color, go }) => (
-            <Pressable key={name} onPress={go} style={{ width: '47.5%', borderRadius: 24, backgroundColor: t.card, overflow: 'hidden', elevation: 3, shadowColor: '#10162F', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
-              <View style={{ aspectRatio: 1.55, backgroundColor: color }}>
-                {ART[art] ? <FillImage source={ART[art]} /> : null}
-              </View>
-              <View style={{ position: 'absolute', left: 12, top: 12, width: 38, height: 38, borderRadius: 13, backgroundColor: 'rgba(8,10,24,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon color="#fff" size={21} />
-              </View>
-              <View style={{ padding: 12, paddingTop: 10 }}>
-                <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi }}>{name}</Text>
-                <Text numberOfLines={2} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
+        {(() => {
+          const [big, ...rest] = tools;
+          const BigIcon = big.Icon;
+          return (
+            <View style={{ paddingHorizontal: 20, marginTop: 12, gap: 10 }}>
+              <Pressable onPress={big.go} style={{ height: 150, borderRadius: 30, overflow: 'hidden', backgroundColor: big.color, justifyContent: 'flex-end' }}>
+                {ART[big.art] ? <FillImage source={ART[big.art]} /> : null}
+                <LinearGradient colors={['transparent', 'rgba(6,6,18,0.85)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 }} />
+                <View style={{ position: 'absolute', left: 14, top: 14, width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(8,10,24,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                  <BigIcon color="#fff" size={22} />
+                </View>
+                <View style={{ padding: 16 }}>
+                  <Text style={{ color: '#fff', fontSize: 20, fontFamily: F.semi }}>{big.name}</Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12.5, fontFamily: F.reg }}>{big.sub}</Text>
+                </View>
+              </Pressable>
+              {rest.map(({ art, Icon, name, sub, color, go }) => (
+                <Pressable key={name} onPress={go} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 16, borderRadius: 26, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+                  <View style={{ width: 74, height: 74, borderRadius: 20, overflow: 'hidden', backgroundColor: color }}>
+                    {ART[art] ? <FillImage source={ART[art]} /> : null}
+                    <View style={{ position: 'absolute', left: 6, top: 6, width: 26, height: 26, borderRadius: 9, backgroundColor: 'rgba(8,10,24,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon color="#fff" size={15} />
+                    </View>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: t.text, fontSize: 16, fontFamily: F.semi }}>{name}</Text>
+                    <Text numberOfLines={2} style={{ color: t.muted, fontSize: 12.5, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text>
+                  </View>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: t.text, fontSize: 18, marginTop: -2 }}>›</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          );
+        })()}
 
         {/* All stories list */}
         {list.length > 0 && (

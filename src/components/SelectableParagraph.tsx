@@ -74,14 +74,12 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [hit, words]);
 
-  const [hasSel, setHasSel] = useState(false);
-  const [initSel, setInitSel] = useState<{ start: number; end: number } | undefined>({ start: 0, end: (text.match(/^\S+/) ?? [''])[0].length });
-
-  if (!active) {
-    return (
-      <Text onPress={onTap} onLongPress={onLongPress} style={[textStyle, tint ? { backgroundColor: tint + '40' } : null]}>{text}</Text>
-    );
-  }
+  const [rng, setRng] = useState<[number, number] | null>(null);
+  const [lines, setLines] = useState<{ text: string; x: number; y: number; width: number; height: number }[]>([]);
+  const input = useRef<TextInput>(null);
+  const touch = useRef<{ t: number; x: number; y: number } | null>(null);
+  // when the reader closes the pill from outside, drop the highlight too
+  React.useEffect(() => { if (!active && rng) { setRng(null); input.current?.blur(); } }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = (a: PillAction, icon: React.ReactNode, label: string) => (
     <Pressable key={a} onPress={() => onAction(a)} style={{ width: 50, height: 46, alignItems: 'center', justifyContent: 'center' }}>
@@ -91,43 +89,68 @@ export default function SelectableParagraph({ text, textStyle, th, active, tint,
   );
 
   if (exact) {
+    // Every paragraph is a real (keyboard-less) text field, so Android's own long-press word pick and drag handles
+    // do the selecting. Our pill floats over the chosen words.
+    const lineAt = (idx: number) => {
+      let n = 0;
+      for (let i = 0; i < lines.length; i++) {
+        n += lines[i].text.length;
+        if (idx < n) return { l: lines[i], frac: Math.max(0, (idx - (n - lines[i].text.length)) / Math.max(1, lines[i].text.length)) };
+      }
+      const l = lines[lines.length - 1];
+      return l ? { l, frac: 0 } : null;
+    };
+    const at = rng ? lineAt(rng[0]) : null;
+    const pw = 6 * 50 + 16;
+    const pLeft = at ? Math.min(Math.max(0, at.l.x + at.frac * at.l.width - pw / 2), Math.max(0, width - pw)) : 0;
+    const pTop = at ? Math.max(0, PILL_H + at.l.y - 58) : 0;
     return (
-      <View style={{ marginTop: -PILL_H, paddingTop: PILL_H }}>
+      <View style={{ marginTop: -PILL_H, paddingTop: PILL_H }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {rng ? (
+          <Text pointerEvents="none" onTextLayout={(e) => setLines(e.nativeEvent.lines as any)} style={[textStyle, { position: 'absolute', left: 0, right: 0, top: PILL_H, opacity: 0 }]}>{text}</Text>
+        ) : null}
         <TextInput
+          ref={input}
           multiline
-          autoFocus
           value={text}
           onChangeText={() => {}}
           showSoftInputOnFocus={false}
           contextMenuHidden
+          caretHidden
           scrollEnabled={false}
-          selection={initSel}
           selectionColor={th.accent + '88'}
-          cursorColor={th.accent}
+          onTouchStart={(e) => { touch.current = { t: Date.now(), x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
+          onTouchEnd={(e) => {
+            const d = touch.current;
+            if (d && Date.now() - d.t < 260 && Math.abs(e.nativeEvent.pageX - d.x) < 10 && Math.abs(e.nativeEvent.pageY - d.y) < 10) onTap();
+          }}
           onSelectionChange={(e) => {
             const { start, end } = e.nativeEvent.selection;
-            if (initSel) setInitSel(undefined);
             const lo = Math.min(start, end); const hi = Math.max(start, end);
             const sel = text.slice(lo, hi).trim();
-            setHasSel(sel.length > 0);
+            if (!sel) { if (rng) { setRng(null); onSelect('', ''); } return; }
+            setRng([lo, hi]);
             onSelect(sel, (sel.match(/^\S+/) ?? [''])[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
           }}
           style={[textStyle, { padding: 0, margin: 0, textAlignVertical: 'top', backgroundColor: tint ? tint + '30' : 'transparent' }]}
         />
-        {hasSel && (
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' }}>
-            <View style={{ height: 52, borderRadius: 26, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: th.sheet, borderWidth: 1, borderColor: th.ring }}>
-              {act('mark', <MarkerIcon color={th.head} size={20} />, 'Mark')}
-              {act('meaning', <DictIcon color={th.head} size={20} />, 'Meaning')}
-              {act('explain', <SparkleIcon color={th.head} size={20} />, 'Explain')}
-              {act('copy', <CopyIcon color={th.head} size={20} />, 'Copy')}
-              {act('listen', <HeadphonesIcon color={th.head} size={20} />, 'Listen')}
-              {act('close', <CloseIcon color={th.muted} size={18} />, 'Done')}
-            </View>
+        {rng && active ? (
+          <View style={{ position: 'absolute', top: pTop, left: pLeft, height: 52, borderRadius: 26, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: th.sheet, borderWidth: 1, borderColor: th.ring, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 10 }}>
+            {act('mark', <MarkerIcon color={th.head} size={20} />, 'Mark')}
+            {act('meaning', <DictIcon color={th.head} size={20} />, 'Meaning')}
+            {act('explain', <SparkleIcon color={th.head} size={20} />, 'Explain')}
+            {act('copy', <CopyIcon color={th.head} size={20} />, 'Copy')}
+            {act('listen', <HeadphonesIcon color={th.head} size={20} />, 'Listen')}
+            {act('close', <CloseIcon color={th.muted} size={18} />, 'Done')}
           </View>
-        )}
-        {!hasSel && <Text style={{ color: th.muted, fontSize: 11, fontFamily: F.reg, marginTop: 4 }}>Drag the handles to choose exactly what you want</Text>}
+        ) : null}
       </View>
+    );
+  }
+
+  if (!active) {
+    return (
+      <Text onPress={onTap} onLongPress={onLongPress} style={[textStyle, tint ? { backgroundColor: tint + '40' } : null]}>{text}</Text>
     );
   }
 

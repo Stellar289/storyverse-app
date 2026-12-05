@@ -123,9 +123,12 @@ export default function Home() {
 
   const head = (title: string, sub?: string, onAll?: () => void) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginHorizontal: 20, marginTop: 26 }}>
-      <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 4, height: sub ? 34 : 22, borderRadius: 2, backgroundColor: t.accent }} />
+        <View>
         <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi }}>{title}</Text>
         {sub ? <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{sub}</Text> : null}
+        </View>
       </View>
       {onAll && <Pressable onPress={onAll}><Text style={{ color: t.link, fontSize: 13, fontFamily: F.med }}>See all</Text></Pressable>}
     </View>
@@ -133,11 +136,11 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 36 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg }}>{greeting()}</Text>
-            <Text numberOfLines={1} style={{ color: t.text, fontSize: 26, fontFamily: F.semi, marginTop: 2 }}>{app.name}</Text>
+            <Text numberOfLines={1} style={{ color: t.text, fontSize: 32, fontFamily: F.semi, marginTop: 0 }}>{app.name}</Text>
           </View>
           {streak > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 34, borderRadius: 17, backgroundColor: t.card, marginRight: 10 }}>
@@ -155,18 +158,17 @@ export default function Home() {
           <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg }}>Search books, authors and genres</Text>
         </Pressable>
 
-        {/* Quick actions */}
-        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginTop: 16 }}>
+        {/* Quick actions, as pills */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, marginTop: 16 }}>
           {actions.map(([label, Icon, colors, go]) => (
-            <Pressable key={label} onPress={go} style={{ flex: 1, alignItems: 'center' }}>
-              <Grad colors={colors} style={{ width: '100%', aspectRatio: 1, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <View style={{ position: 'absolute', width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(255,255,255,0.16)', right: -20, top: -20 }} />
-                {busy && label === 'Upload a book' ? <ActivityIndicator color="#fff" /> : <Icon color="#fff" size={28} />}
+            <Pressable key={label} onPress={go} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, height: 46, paddingLeft: 6, paddingRight: 16, borderRadius: 23, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+              <Grad colors={colors} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
+                {busy && label === 'Upload a book' ? <ActivityIndicator color="#fff" size="small" /> : <Icon color="#fff" size={18} />}
               </Grad>
-              <Text numberOfLines={2} style={{ color: t.text, fontSize: 11.5, fontFamily: F.med, marginTop: 7, textAlign: 'center' }}>{label}</Text>
+              <Text style={{ color: t.text, fontSize: 13, fontFamily: F.med }}>{label}</Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
 
         {/* Continue reading */}
         {hero ? (
@@ -191,24 +193,31 @@ export default function Home() {
           </Pressable>
         )}
 
-        {/* Goals */}
-        <View style={{ flexDirection: 'row', gap: 12, marginHorizontal: 20, marginTop: 22 }}>
-          <Pressable onPress={() => nav.navigate('Library')} style={{ flex: 1, padding: 16, borderRadius: 22, backgroundColor: t.card, alignItems: 'center' }}>
-            <Ring progress={readPct} color={t.accent} grad={t.grad} track={t.border}>
-              <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{Math.round(today)}</Text>
-              <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>min</Text>
-            </Ring>
-            <Text style={{ color: t.text, fontSize: 13, fontFamily: F.med, marginTop: 10 }}>Reading today</Text>
-            <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>goal {app.dailyMinutes} min</Text>
-          </Pressable>
-          <Pressable onPress={() => nav.navigate('Create')} style={{ flex: 1, padding: 16, borderRadius: 22, backgroundColor: t.card, alignItems: 'center' }}>
-            <Ring progress={writePct} color={t.link} grad={['#FFD58A', '#F08A24']} track={t.border}>
-              <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{wrote}</Text>
-              <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>words</Text>
-            </Ring>
-            <Text style={{ color: t.text, fontSize: 13, fontFamily: F.med, marginTop: 10 }}>Writing today</Text>
-            <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>goal {app.dailyWords} words</Text>
-          </Pressable>
+        {/* Today */}
+        <View style={{ marginHorizontal: 20, marginTop: 22, borderRadius: 28, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: t.accent, opacity: 0.1, right: -60, top: -90 }} />
+          <View style={{ paddingHorizontal: 18, paddingTop: 16 }}>
+            <Text style={{ color: t.muted, fontSize: 11, letterSpacing: 1.2, fontFamily: F.semi }}>TODAY</Text>
+          </View>
+          <View style={{ flexDirection: 'row', paddingVertical: 14 }}>
+            <Pressable onPress={() => nav.navigate('Library')} style={{ flex: 1, alignItems: 'center' }}>
+              <Ring progress={readPct} color={t.accent} grad={t.grad} track={t.border}>
+                <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{Math.round(today)}</Text>
+                <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>min</Text>
+              </Ring>
+              <Text style={{ color: t.text, fontSize: 13, fontFamily: F.med, marginTop: 10 }}>Reading</Text>
+              <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>goal {app.dailyMinutes} min</Text>
+            </Pressable>
+            <View style={{ width: 1, backgroundColor: t.border, marginVertical: 6 }} />
+            <Pressable onPress={() => nav.navigate('Create')} style={{ flex: 1, alignItems: 'center' }}>
+              <Ring progress={writePct} color={t.link} grad={['#FFD58A', '#F08A24']} track={t.border}>
+                <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{wrote}</Text>
+                <Text style={{ color: t.muted, fontSize: 10, fontFamily: F.reg }}>words</Text>
+              </Ring>
+              <Text style={{ color: t.text, fontSize: 13, fontFamily: F.med, marginTop: 10 }}>Writing</Text>
+              <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>goal {app.dailyWords} words</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Continue writing */}
@@ -279,15 +288,14 @@ export default function Home() {
 
         {/* Genres */}
         {head('Browse genres')}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingTop: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20, paddingTop: 12 }}>
           {GENRES.map((g) => (
-            <Pressable key={g.name} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} style={{ width: 120, height: 76, borderRadius: 18, overflow: 'hidden', backgroundColor: g.color, justifyContent: 'flex-end', padding: 10 }}>
-              {g.image ? <Image source={g.image} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} /> : null}
-              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.35)' }} />
-              <Text style={{ color: '#fff', fontSize: 14, fontFamily: F.semi }}>{g.name}</Text>
+            <Pressable key={g.name} onPress={() => nav.navigate('Search', { topic: g.topic, title: g.name })} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 16, borderRadius: 21, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: g.color }} />
+              <Text style={{ color: t.text, fontSize: 13.5, fontFamily: F.med }}>{g.name}</Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
 
         {/* Recent activity */}
         {recentActivity.length > 0 && (

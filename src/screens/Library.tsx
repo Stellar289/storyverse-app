@@ -147,11 +147,11 @@ export default function Library() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 130 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <HeaderAvatar size={42} />
-            <Text style={{ color: t.text, fontSize: 26, fontFamily: F.semi }}>Library</Text>
+            <Text style={{ color: t.text, fontSize: 30, fontFamily: F.semi }}>Library</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => { setSearching((s) => !s); setQ(''); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card2, alignItems: 'center', justifyContent: 'center' }}>
@@ -171,9 +171,9 @@ export default function Library() {
             style={{ marginHorizontal: 20, marginTop: 12, height: 44, borderRadius: 22, backgroundColor: t.card2, color: t.text, paddingHorizontal: 18, fontFamily: F.reg }} />
         )}
 
-        <View style={{ flexDirection: 'row', marginHorizontal: 20, marginTop: 16, paddingVertical: 16, borderRadius: 20, backgroundColor: t.card }}>
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 16 }}>
           {[[String(books.length), 'Books'], [hours, 'Reading time'], [String(finished), 'Finished']].map(([v, l]) => (
-            <View key={l} style={{ flex: 1, alignItems: 'center' }}>
+            <View key={l} style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 22, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
               <Text style={{ color: t.text, fontSize: 20, fontFamily: F.semi }}>{v}</Text>
               <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{l}</Text>
             </View>
@@ -226,7 +226,7 @@ export default function Library() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14 }}>
             {shown.map((b) => (
               <Pressable key={b.id} onPress={() => open(b.id)} onLongPress={() => setMenu(b)} style={{ width: '33.33%', padding: 6 }}>
-                <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={104} h={152} />
+                <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={104} h={152} radius={16} />
                 <Text numberOfLines={2} style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 6 }}>{b.title}</Text>
                 <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{b.favorite ? '♥ ' : ''}{status(b)}</Text>
               </Pressable>
@@ -235,8 +235,8 @@ export default function Library() {
         ) : (
           shown.map((b) => (
             <Pressable key={b.id} onPress={() => open(b.id)} onLongPress={() => setMenu(b)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, height: 74 }}>
-              <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={46} h={62} />
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginBottom: 10, padding: 10, borderRadius: 24, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+              <Cover title={b.title} author={b.author} color={b.color} url={b.coverUrl} w={52} h={72} radius={12} />
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: F.med }}>{b.favorite ? '♥ ' : ''}{b.title}</Text>
                 <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 3 }}>{b.author} · {b.category ?? 'Novel'}</Text>

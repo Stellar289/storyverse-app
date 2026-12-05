@@ -167,7 +167,7 @@ export default function Discover() {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         {header}
-        <ScrollView contentContainerStyle={{ paddingTop: 20, paddingBottom: 24 }}>
+        <ScrollView contentContainerStyle={{ paddingTop: 20, paddingBottom: 130 }}>
           <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginBottom: 12 }}>Browse genres</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, paddingHorizontal: 20 }}>
             {IMAGE_GENRES.map((g) => (
@@ -183,7 +183,7 @@ export default function Discover() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {header}
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 130 }}>
         {loading && <Loading note="Loading books. This can take a little while on a slow connection." />}
         {error ? <ErrorBox message={error} onRetry={load} /> : null}
         {featured.length > 0 && (
