@@ -24,6 +24,7 @@ import About from './src/screens/About';
 import Reminders from './src/screens/Reminders';
 import News from './src/screens/News';
 import BookInfo from './src/screens/BookInfo';
+import QuickBubble from './src/components/QuickBubble';
 import Plan from './src/screens/Plan';
 import IdeaToStory from './src/screens/IdeaToStory';
 import Assistant from './src/screens/Assistant';
@@ -146,6 +147,7 @@ export default function App() {
         <Stack.Screen name="ProjSearch" component={ProjSearch} />
       </Stack.Navigator>
       <Aurora route={route} />
+      {['Home', 'Explore', 'Library', 'Create', 'Profile'].includes(route) ? <QuickBubble /> : null}
       <StatusScrim route={route} />
     </NavigationContainer>
     </SafeAreaProvider>

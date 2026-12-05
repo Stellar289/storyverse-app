@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { AccentKey, Appearance, StyleKey, setAccent, setAppearance, setStyle } from '../theme';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 export type AppSettings = {
   appearance: Appearance;

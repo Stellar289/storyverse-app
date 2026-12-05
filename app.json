@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sxiri",
     "slug": "sxiri",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -10,7 +10,7 @@
     },
     "android": {
       "package": "com.sxiri.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-foreground.png",
         "backgroundColor": "#0B0B0F"

@@ -138,8 +138,8 @@ export default function Onboarding({ onDone }: { onDone: (genres: string[]) => v
         {page === 0 && (
           <Animated.Image
             entering={ZoomIn.delay(150).springify().damping(12)}
-            source={require('../../assets/brand/logo-blend.png')}
-            style={{ width: 132, height: 99, marginBottom: 10 }}
+            source={t.mode === 'dark' ? require('../../assets/brand/logo-white.png') : require('../../assets/brand/logo-black.png')}
+            style={{ width: 100, height: 73, marginBottom: 10 }}
           />
         )}
         <Animated.View key={page} entering={FadeInDown.duration(600)} style={{ alignItems: 'center' }}>

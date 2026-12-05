@@ -60,6 +60,8 @@ export type ReaderSettings = {
   customText: string; // hex, used by the Personal theme
   bgImage?: string; // picture behind the text (Personal theme)
   align?: 'left' | 'justify';
+  bgGradient?: [string, string]; // two colors fading top to bottom behind the text (Personal theme)
+  brightness?: number; // 0.3 to 1, dims the reading page
   exactSelect?: boolean; // drag native handles for exact letters (default on)
   bgDim: number; // 0 to 0.85, darkens the picture so the text stays readable
 };

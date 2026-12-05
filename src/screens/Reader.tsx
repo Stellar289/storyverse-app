@@ -10,9 +10,11 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '../components/Slider';
 import SelectionSheet from '../components/SelectionSheet';
+import FloatSheet, { VSlider } from '../components/FloatSheet';
 import SelectableParagraph, { PillAction } from '../components/SelectableParagraph';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BackIcon, BookmarkIcon, HeadphonesIcon, ListIcon, MarkerIcon, SearchIcon } from '../components/Icons';
 import { AiConfig, defaultAi, loadAi } from '../lib/ai';
 import {
@@ -34,6 +36,7 @@ const bodyFont = (f: ReaderSettings['font'], w: ReaderSettings['weight']) => {
 const FONTS: ReaderSettings['font'][] = ['Literata', 'Rubik', 'Serif', 'Sans'];
 const WEIGHTS: ReaderSettings['weight'][] = ['Regular', 'Medium', 'Bold'];
 const THEME_KEYS: ReaderThemeKey[] = ['paper', 'classic', 'sepia', 'night', 'midnight', 'custom'];
+const GRADIENTS: [string, string][] = [['#2B1055', '#7597DE'], ['#0F2027', '#2C7A8C'], ['#41295A', '#C2457A'], ['#134E5E', '#71B280'], ['#3A1C71', '#FFAF7B'], ['#F7C9A8', '#F2E8CF']];
 const SWATCH_BG = ['#14213D', '#1B3A2F', '#3B1E2E', '#2A2A2A', '#F2E8CF', '#DDE7F0'];
 const SWATCH_TEXT = ['#F1F1F1', '#F5E6C8', '#FFD9B0', '#1B1B1B', '#3B2F1E', '#7AD3F7'];
 
@@ -331,6 +334,8 @@ export default function Reader({ route, navigation }: Props) {
         <ImageBackground source={{ uri: settings.bgImage }} resizeMode="cover" style={{ flex: 1 }}>
           <View style={{ flex: 1, backgroundColor: `rgba(0,0,0,${settings.bgDim})` }}>{content}</View>
         </ImageBackground>
+      ) : settings.theme === 'custom' && settings.bgGradient ? (
+        <LinearGradient colors={settings.bgGradient} style={{ flex: 1 }}>{content}</LinearGradient>
       ) : content}
 
       {/* Press and hold menu: markers and word help */}
@@ -400,36 +405,92 @@ export default function Reader({ route, navigation }: Props) {
         onSaved={(m) => setToast(m)}
       />
 
-      {/* Reader settings */}
-      <Modal visible={panel} transparent animationType="slide" onRequestClose={() => setPanel(false)}>
-        <Pressable style={{ flex: 1 }} onPress={() => setPanel(false)} />
-        <View style={{ maxHeight: '88%', marginHorizontal: 10, marginBottom: insets.bottom + 10, backgroundColor: th.sheet, borderRadius: 32, paddingTop: 10, borderWidth: 1, borderColor: th.border }}>
-          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: th.ring, alignSelf: 'center' }} />
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
-            {/* theme swatches */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              {THEME_KEYS.map((k) => {
-                const r = k === 'custom' ? resolveReader(settings) : readerThemes[k];
-                const bg = k === 'custom' ? settings.customBg : r.bg;
-                const on = settings.theme === k;
-                return (
-                  <Pressable key={k} onPress={() => changeSettings({ theme: k })} style={{ alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: bg, borderWidth: on ? 3 : 1.5, borderColor: on ? th.accent : th.border, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: k === 'custom' ? settings.customText : r.text, fontFamily: F.serif, fontSize: 17 }}>Aa</Text>
-                    </View>
-                    <Text numberOfLines={1} style={{ color: on ? th.head : th.muted, fontSize: 10, fontFamily: on ? F.semi : F.reg, width: 52, textAlign: 'center' }}>{r.name.split(' ')[0]}</Text>
+      {(settings.brightness ?? 1) < 1 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#000', opacity: (1 - (settings.brightness ?? 1)) * 0.75, zIndex: 20 }} /> : null}
+      {/* Reader settings: a floating panel you can drag, with two pages to swipe between */}
+      <FloatSheet
+        visible={panel}
+        onClose={() => setPanel(false)}
+        c={{ sheet: th.sheet, chip: th.chip, head: th.head, muted: th.muted, ring: th.ring, border: th.border, accent: th.accent }}
+        height={400}
+        pages={[
+          (go) => (
+            <View style={{ flex: 1, paddingHorizontal: 16, paddingBottom: 14 }}>
+              <View style={{ height: 58, borderRadius: 29, backgroundColor: th.chip, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8 }}>
+                {THEME_KEYS.map((k) => {
+                  const r = k === 'custom' ? resolveReader(settings) : readerThemes[k];
+                  const bg = k === 'custom' ? settings.customBg : r.bg;
+                  const on = settings.theme === k;
+                  return (
+                    <Pressable key={k} onPress={() => changeSettings({ theme: k })} hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: bg, borderWidth: on ? 3 : 1.5, borderColor: on ? th.accent : th.border, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: k === 'custom' ? settings.customText : r.text, fontFamily: F.serif, fontSize: 13 }}>Aa</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={{ flex: 1, flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                <View style={{ flex: 1, gap: 10 }}>
+                  <Pressable onPress={() => { setPanel(false); listenFrom(0); }} style={{ height: 66, borderRadius: 26, backgroundColor: th.chip, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    <HeadphonesIcon color={th.head} size={22} />
+                    <Text style={{ color: th.muted, fontSize: 11, fontFamily: F.med }}>Listen</Text>
                   </Pressable>
-                );
-              })}
+                  <Pressable onPress={() => go(1)} style={{ flex: 1, borderRadius: 26, backgroundColor: th.chip, padding: 16, justifyContent: 'space-between' }}>
+                    <Text style={{ color: th.head, fontSize: 26, fontFamily: F.serif }}>Aa</Text>
+                    <View>
+                      <Text style={{ color: th.head, fontSize: 15, fontFamily: F.semi }}>Text</Text>
+                      <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg }}>Customize  ›</Text>
+                    </View>
+                  </Pressable>
+                </View>
+                <View style={{ flex: 1.15, gap: 10 }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {([
+                      ['Search', SearchIcon, () => { setPanel(false); setFind(true); }],
+                      ['Chapters', ListIcon, () => { setPanel(false); setToc(true); }],
+                      ['Marks', MarkerIcon, () => { setPanel(false); setMList(true); }],
+                    ] as [string, (p: { color: string; size?: number }) => React.ReactElement, () => void][]).map(([label, Ic, fn]) => (
+                      <Pressable key={label} onPress={fn} style={{ flex: 1, height: 66, borderRadius: 22, backgroundColor: th.chip, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                        <Ic color={th.head} size={20} />
+                        <Text numberOfLines={1} style={{ color: th.muted, fontSize: 9.5, fontFamily: F.med }}>{label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <View style={{ flex: 1, flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
+                    <VSlider value={(size - 14) / 14} onChange={(v) => changeSettings({ fontSize: Math.round(14 + v * 14) })} track={th.track} fill={th.fill} bg={th.chip} height={150}
+                      icon={<Text style={{ color: th.head, fontSize: 18, fontFamily: F.med }}>Aa</Text>} />
+                    <VSlider value={((settings.brightness ?? 1) - 0.3) / 0.7} onChange={(v) => changeSettings({ brightness: Math.round((0.3 + v * 0.7) * 100) / 100 })} track={th.track} fill={th.fill} bg={th.chip} height={150}
+                      icon={<Text style={{ color: th.head, fontSize: 18 }}>☀</Text>} />
+                  </View>
+                </View>
+              </View>
             </View>
-
+          ),
+          () => (
+            <ScrollView nestedScrollEnabled contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 18 }}>
+              <View style={{ borderRadius: 24, backgroundColor: th.chip, padding: 16 }}>
+                <Text style={{ color: th.muted, fontSize: 11, fontFamily: F.med, marginBottom: 6 }}>Preview</Text>
+                <Text style={{ color: th.text, opacity: settings.opacity, fontFamily: font, fontSize: size, lineHeight: size * settings.lineHeight, textAlign: settings.align ?? 'left' }}>
+                  So we beat on, boats against the current, borne back ceaselessly into the past.
+                </Text>
+              </View>
             {settings.theme === 'custom' && (
-              <View style={{ marginTop: 14, padding: 14, borderRadius: 22, backgroundColor: th.chip }}>
+              <View style={{ marginTop: 12, padding: 14, borderRadius: 22, backgroundColor: th.chip }}>
                 <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginBottom: 8 }}>Page color</Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {SWATCH_BG.map((c) => (
-                    <Pressable key={c} onPress={() => changeSettings({ customBg: c, bgImage: undefined })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customBg === c && !settings.bgImage ? th.accent : th.border }} />
+                    <Pressable key={c} onPress={() => changeSettings({ customBg: c, bgImage: undefined, bgGradient: undefined })} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: 2, borderColor: settings.customBg === c && !settings.bgImage && !settings.bgGradient ? th.accent : th.border }} />
                   ))}
+                </View>
+                <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 12, marginBottom: 8 }}>Gradient</Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {GRADIENTS.map((g) => {
+                    const on = settings.bgGradient?.[0] === g[0] && settings.bgGradient?.[1] === g[1];
+                    return (
+                      <Pressable key={g[0] + g[1]} onPress={() => changeSettings({ bgGradient: g, customBg: g[0], bgImage: undefined, customText: g[0] === '#F7C9A8' ? '#2B2417' : '#F4F1FF' })}
+                        style={{ width: 34, height: 34, borderRadius: 17, overflow: 'hidden', borderWidth: 2, borderColor: on ? th.accent : th.border }}>
+                        <LinearGradient colors={g} style={{ flex: 1 }} />
+                      </Pressable>
+                    );
+                  })}
                 </View>
                 <Text style={{ color: th.muted, fontSize: 12, fontFamily: F.reg, marginTop: 12, marginBottom: 8 }}>Text color</Text>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -456,22 +517,7 @@ export default function Reader({ route, navigation }: Props) {
               </View>
             )}
 
-            {/* quick tiles */}
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-              {([
-                ['Listen', HeadphonesIcon, () => { setPanel(false); listenFrom(0); }],
-                ['Search', SearchIcon, () => { setPanel(false); setFind(true); }],
-                ['Chapters', ListIcon, () => { setPanel(false); setToc(true); }],
-                ['Markers', MarkerIcon, () => { setPanel(false); setMList(true); }],
-              ] as [string, (p: { color: string; size?: number }) => React.ReactElement, () => void][]).map(([label, Ic, go]) => (
-                <Pressable key={label} onPress={go} style={{ flex: 1, height: 74, borderRadius: 22, backgroundColor: th.chip, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <Ic color={th.head} size={22} />
-                  <Text style={{ color: th.head, fontSize: 12, fontFamily: F.med }}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-
-            <Text style={[lbl, { color: th.head, fontSize: 15, letterSpacing: 0 }]}>Text</Text>
+            <Text style={[lbl, { color: th.head, fontSize: 15, letterSpacing: 0 }]}>Select font</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {FONTS.map((f) => {
                 const on = settings.font === f;
@@ -550,9 +596,10 @@ export default function Reader({ route, navigation }: Props) {
             <Pressable onPress={() => changeSettings({ ...defaultSettings })} style={{ alignSelf: 'center', marginTop: 16 }}>
               <Text style={{ color: th.muted, fontFamily: F.med, fontSize: 13 }}>Reset to defaults</Text>
             </Pressable>
-          </ScrollView>
-        </View>
-      </Modal>
+            </ScrollView>
+          ),
+        ]}
+      />
 
       {/* Search in this book */}
       <Modal visible={find} animationType="slide" onRequestClose={() => setFind(false)}>
