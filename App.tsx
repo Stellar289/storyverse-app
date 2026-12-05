@@ -22,6 +22,7 @@ import AiSetup from './src/screens/AiSetup';
 import About from './src/screens/About';
 import Reminders from './src/screens/Reminders';
 import News from './src/screens/News';
+import BookInfo from './src/screens/BookInfo';
 import Plan from './src/screens/Plan';
 import IdeaToStory from './src/screens/IdeaToStory';
 import Assistant from './src/screens/Assistant';
@@ -52,6 +53,19 @@ function StatusScrim({ route }: { route: string }) {
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 50 }}>
       <View style={{ height: insets.top, backgroundColor: t.bg }} />
       <LinearGradient colors={[t.bg, t.bg + '00']} style={{ height: 14 }} />
+    </View>
+  );
+}
+
+// Glass style: soft colored light drifting behind the frosted cards.
+function Aurora() {
+  const t = useTheme();
+  if (t.style !== 'glass') return null;
+  const dk = t.mode === 'dark';
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, overflow: 'hidden' }}>
+      <LinearGradient colors={[t.grad[0] + (dk ? '30' : '38'), 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.6 }} style={{ position: 'absolute', left: -60, top: -40, width: 420, height: 420, borderRadius: 210 }} />
+      <LinearGradient colors={['transparent', t.grad[1] + (dk ? '33' : '30')]} start={{ x: 0.1, y: 0.2 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', right: -90, bottom: 60, width: 460, height: 460, borderRadius: 230 }} />
     </View>
   );
 }
@@ -109,6 +123,7 @@ export default function App() {
         <Stack.Screen name="About" component={About} />
         <Stack.Screen name="Reminders" component={Reminders} />
         <Stack.Screen name="News" component={News} />
+        <Stack.Screen name="BookInfo" component={BookInfo} />
         <Stack.Screen name="Comic" component={Comic} />
         <Stack.Screen name="Comics" component={Comics} />
         <Stack.Screen name="Plan" component={Plan} />
@@ -116,6 +131,7 @@ export default function App() {
         <Stack.Screen name="Assistant" component={Assistant} />
         <Stack.Screen name="ProjSearch" component={ProjSearch} />
       </Stack.Navigator>
+      <Aurora />
       <StatusScrim route={route} />
     </NavigationContainer>
     </SafeAreaProvider>

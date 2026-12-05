@@ -134,12 +134,12 @@ export default function Onboarding({ onDone }: { onDone: (genres: string[]) => v
         style={{ position: 'absolute', left: 0, right: 0, top: top - 330, height: 332 }}
       />
       <View style={{ position: 'absolute', left: 0, right: 0, top: top + 1, bottom: 0, backgroundColor: t.bg }} pointerEvents="none" />
-      <View style={{ position: 'absolute', left: 32, right: 32, top: top - 30, alignItems: 'center', width: width - 64 }}>
+      <View style={{ position: 'absolute', left: 32, right: 32, top: top - 62, alignItems: 'center', width: width - 64 }}>
         {page === 0 && (
           <Animated.Image
             entering={ZoomIn.delay(150).springify().damping(12)}
-            source={require('../../assets/brand/adaptive-foreground.png')}
-            style={{ width: 84, height: 84, marginBottom: 6 }}
+            source={require('../../assets/brand/logo-blend.png')}
+            style={{ width: 132, height: 99, marginBottom: 10 }}
           />
         )}
         <Animated.View key={page} entering={FadeInDown.duration(600)} style={{ alignItems: 'center' }}>

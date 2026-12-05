@@ -193,7 +193,7 @@ export default function Discover() {
           <>
             <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20 }}>Continue Reading</Text>
             <FocusCarousel items={continueItems} itemWidth={124} itemHeight={176}
-              onPress={(i) => nav.navigate('Reader', { id: i.id })} />
+              onPress={(i) => nav.navigate('BookInfo', { id: i.id })} />
           </>
         )}
         {popular.length > 0 && (

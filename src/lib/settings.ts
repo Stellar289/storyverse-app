@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
-import { AccentKey, Appearance, setAccent, setAppearance } from '../theme';
+import { AccentKey, Appearance, StyleKey, setAccent, setAppearance, setStyle } from '../theme';
 
 export const APP_VERSION = '0.9.0';
 
@@ -13,6 +13,7 @@ export type AppSettings = {
   onboarded: boolean;
   since: number; // when the app was first used
   accent: AccentKey; // chosen color theme
+  style: StyleKey; // regular, glass, or black and white
   avatar?: string; // profile picture (local file)
   cover?: string; // profile cover picture (local file)
   bio: string;
@@ -20,7 +21,7 @@ export type AppSettings = {
 };
 
 export const defaultApp: AppSettings = {
-  appearance: 'System', name: 'Reader', dailyMinutes: 30, dailyWords: 500, genres: [], onboarded: false, since: 0, accent: 'blue', bio: '', handle: '',
+  appearance: 'System', name: 'Reader', dailyMinutes: 30, dailyWords: 500, genres: [], onboarded: false, since: 0, accent: 'blue', style: 'regular', bio: '', handle: '',
 };
 
 const KEY = 'sv.app';
@@ -31,6 +32,7 @@ export async function loadApp(): Promise<AppSettings> {
     const s = { ...defaultApp, ...(raw ? JSON.parse(raw) : {}) } as AppSettings;
     setAppearance(s.appearance);
     setAccent(s.accent);
+    setStyle(s.style ?? 'regular');
     return s;
   } catch {
     return defaultApp;
@@ -42,6 +44,7 @@ export async function saveApp(patch: Partial<AppSettings>): Promise<AppSettings>
   await AsyncStorage.setItem(KEY, JSON.stringify(next));
   if (patch.appearance) setAppearance(patch.appearance);
   if (patch.accent) setAccent(patch.accent);
+  if (patch.style) setStyle(patch.style);
   return next;
 }
 

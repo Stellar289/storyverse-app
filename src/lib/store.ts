@@ -26,6 +26,7 @@ export type Book = {
   finished?: boolean;
   sourceId?: string; // for example pg84 for Project Gutenberg book 84
   coverUrl?: string;
+  synopsis?: string;
   _cover?: { b64: string; ext: string }; // only while importing; saved to a file by addBook
   bookmarks: Bookmark[];
   markers?: Marker[];

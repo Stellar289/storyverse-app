@@ -7,6 +7,7 @@ import Cover from '../components/Cover';
 import FormModal from '../components/FormModal';
 import { BackIcon, Glyph } from '../components/Icons';
 import CoverEditor from '../components/CoverEditor';
+import { DEFAULT_STORY_URI } from '../lib/defaultArt';
 import { Grad } from '../components/Grad';
 import { pickRaw } from '../lib/media';
 import { ChapterStatus, Project, Status, deleteProject, loadProject, saveProject, totalWords, uid, wordCount } from '../lib/studio';
@@ -73,7 +74,7 @@ export default function ProjectScreen({ route, navigation }: Props) {
         </View>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 20 }}>
           <Pressable onPress={async () => { const u = await pickRaw(); if (u) setCoverSrc(u); }} accessibilityLabel="Change story cover">
-            <Cover title={p.title} color={p.color} url={p.cover} w={96} h={136} radius={14} font={14} />
+            <Cover title={p.title} color={p.color} url={p.cover || DEFAULT_STORY_URI} w={96} h={136} radius={14} font={14} />
             <View style={{ position: 'absolute', right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(8,10,24,0.65)', alignItems: 'center', justifyContent: 'center' }}><Glyph name="image" color="#fff" size={15} /></View>
           </Pressable>
           <View style={{ flex: 1 }}>

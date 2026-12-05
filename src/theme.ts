@@ -14,12 +14,21 @@ export type Theme = {
   link: string; // secondary color for text links and highlights
   grad: [string, string]; // gradient from light to slightly dim
   glow: string; // soft glow color
+  style: StyleKey;
 };
 
-type Base = Omit<Theme, 'accent' | 'accentText' | 'link' | 'grad' | 'glow'>;
+export type StyleKey = 'regular' | 'glass' | 'mono';
+export const styleNames: Record<StyleKey, string> = { regular: 'Regular', glass: 'Glass', mono: 'Black and white' };
+
+type Base = Omit<Theme, 'accent' | 'accentText' | 'link' | 'grad' | 'glow' | 'style'>;
 
 const darkBase: Base = { mode: 'dark', bg: '#0B0B0F', card: '#15151B', card2: '#1E1E26', border: '#272731', text: '#F5F5F7', muted: '#9A9AA8' };
 const lightBase: Base = { mode: 'light', bg: '#FFFFFF', card: '#F2F6FC', card2: '#EAF1FF', border: '#E2EAF5', text: '#0E2240', muted: '#4A5F7C' };
+
+const glassDark: Base = { mode: 'dark', bg: '#0A0816', card: 'rgba(255,255,255,0.07)', card2: 'rgba(255,255,255,0.12)', border: 'rgba(255,255,255,0.18)', text: '#F7F6FF', muted: '#A9A6C4' };
+const glassLight: Base = { mode: 'light', bg: '#ECEEFF', card: 'rgba(255,255,255,0.62)', card2: 'rgba(255,255,255,0.85)', border: 'rgba(255,255,255,0.95)', text: '#14183A', muted: '#55598A' };
+const monoDark: Base = { mode: 'dark', bg: '#000000', card: '#111111', card2: '#1C1C1C', border: '#2B2B2B', text: '#FFFFFF', muted: '#9C9C9C' };
+const monoLight: Base = { mode: 'light', bg: '#FFFFFF', card: '#F3F3F3', card2: '#E8E8E8', border: '#DCDCDC', text: '#000000', muted: '#5C5C5C' };
 
 export type AccentKey = 'blue' | 'violet' | 'emerald' | 'rose' | 'amber' | 'teal';
 type Pal = { name: string; dark: [string, string]; light: [string, string]; onDark: string; onLight: string; linkDark: string; linkLight: string };
@@ -36,21 +45,26 @@ export const accents: Record<AccentKey, Pal> = {
 export const accentKeys = Object.keys(accents) as AccentKey[];
 
 const cache = new Map<string, Theme>();
-function build(mode: 'dark' | 'light', key: AccentKey): Theme {
-  const id = mode + key;
+function build(mode: 'dark' | 'light', key: AccentKey, style: StyleKey = 'regular'): Theme {
+  const id = mode + key + style;
   const hit = cache.get(id);
   if (hit) return hit;
-  const pal = accents[key];
   const dk = mode === 'dark';
-  const grad = dk ? pal.dark : pal.light;
-  const th: Theme = {
-    ...(dk ? darkBase : lightBase),
-    accent: dk ? grad[0] : grad[1],
-    accentText: dk ? pal.onDark : pal.onLight,
-    link: dk ? pal.linkDark : pal.linkLight,
-    grad,
-    glow: grad[0] + '55',
-  };
+  let th: Theme;
+  if (style === 'mono') {
+    th = {
+      ...(dk ? monoDark : monoLight),
+      accent: dk ? '#FFFFFF' : '#000000', accentText: dk ? '#000000' : '#FFFFFF', link: dk ? '#D8D8D8' : '#1A1A1A',
+      grad: dk ? ['#FFFFFF', '#C4C4C4'] : ['#3A3A3A', '#000000'], glow: dk ? '#FFFFFF33' : '#00000022', style,
+    };
+  } else {
+    const pal = accents[key];
+    const grad = dk ? pal.dark : pal.light;
+    th = {
+      ...(style === 'glass' ? (dk ? glassDark : glassLight) : dk ? darkBase : lightBase),
+      accent: dk ? grad[0] : grad[1], accentText: dk ? pal.onDark : pal.onLight, link: dk ? pal.linkDark : pal.linkLight, grad, glow: grad[0] + '55', style,
+    };
+  }
   cache.set(id, th);
   return th;
 }
@@ -68,6 +82,13 @@ export function setAccent(k: AccentKey) {
 
 export type Appearance = 'System' | 'Dark' | 'Light';
 let appearance: Appearance = 'System';
+let styleKey: StyleKey = 'regular';
+export const getStyle = () => styleKey;
+export function setStyle(k: StyleKey) {
+  if (!styleNames[k]) return;
+  styleKey = k;
+  subs.forEach((f) => f());
+}
 const subs = new Set<() => void>();
 export const getAppearance = () => appearance;
 export function setAppearance(a: Appearance) {
@@ -83,8 +104,9 @@ export const useTheme = (): Theme => {
   const system = useColorScheme();
   const pref = useSyncExternalStore(subscribe, getAppearance);
   const key = useSyncExternalStore(subscribe, getAccent);
+  const st = useSyncExternalStore(subscribe, getStyle);
   const isLight = pref === 'Light' || (pref === 'System' && system === 'light');
-  return build(isLight ? 'light' : 'dark', key);
+  return build(isLight ? 'light' : 'dark', key, st);
 };
 
 // Placeholder cover colors until real artwork exists.

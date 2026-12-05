@@ -1,3 +1,6 @@
+import FillImage from '../components/FillImage';
+import { LinearGradient } from 'expo-linear-gradient';
+import { DEFAULT_STORY_ART } from '../lib/defaultArt';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -113,7 +116,7 @@ export default function Home() {
   ];
 
   const recentActivity: { key: string; icon: string; title: string; sub: string; go: () => void }[] = [
-    ...recent.slice(0, 2).map((b) => ({ key: 'b' + b.id, icon: 'book', title: b.title, sub: `Opened ${ago(b.lastReadAt!).replace('edited ', '')}`, go: () => nav.navigate('Reader', { id: b.id }) })),
+    ...recent.slice(0, 2).map((b) => ({ key: 'b' + b.id, icon: 'book', title: b.title, sub: `Opened ${ago(b.lastReadAt!).replace('edited ', '')}`, go: () => nav.navigate('BookInfo', { id: b.id }) })),
     ...notes.slice(0, 2).map((n) => ({ key: 'n' + n.id, icon: n.kind === 'note' ? 'notes' : 'quote', title: n.text.slice(0, 70) + (n.text.length > 70 ? '…' : ''), sub: `${n.kind === 'favorite' ? 'Favorite passage' : n.kind === 'quote' ? 'Saved quote' : 'Note'} · ${n.bookTitle}`, go: () => nav.navigate('Saved', { tab: n.kind === 'quote' ? 'Quotes' : n.kind === 'note' ? 'Notes' : 'Favorites' }) })),
     ...(project ? [{ key: 'p', icon: 'pen', title: project.title, sub: `Story · ${ago(project.updatedAt)}`, go: () => nav.navigate('Project', { pid: project.id }) }] : []),
   ];
@@ -169,8 +172,8 @@ export default function Home() {
         {hero ? (
           <>
             {head('Continue reading', `${recent.length} in progress`, () => nav.navigate('Library'))}
-            <FocusCarousel items={carousel} itemWidth={140} itemHeight={204} onPress={(i) => nav.navigate('Reader', { id: i.id })} />
-            <Pressable onPress={() => nav.navigate('Reader', { id: hero.id })} style={{ marginHorizontal: 20, marginTop: -6, height: 50, borderRadius: 25, overflow: 'hidden' }}>
+            <FocusCarousel items={carousel} itemWidth={140} itemHeight={204} onPress={(i) => nav.navigate('BookInfo', { id: i.id })} />
+            <Pressable onPress={() => nav.navigate('BookInfo', { id: hero.id })} style={{ marginHorizontal: 20, marginTop: -6, height: 50, borderRadius: 25, overflow: 'hidden' }}>
               <Grad diagonal={false} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
               <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi }}>Continue “{hero.title.length > 24 ? hero.title.slice(0, 24) + '…' : hero.title}”</Text>
               <Text style={{ color: t.accentText, fontSize: 15 }}>→</Text>
@@ -212,16 +215,20 @@ export default function Home() {
         {head('Continue writing')}
         {project ? (
           <Pressable onPress={() => nav.navigate('Project', { pid: project.id })}
-            style={{ marginHorizontal: 20, marginTop: 12, padding: 18, borderRadius: 24, backgroundColor: project.color, overflow: 'hidden' }}>
-            <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.10)', right: -50, top: -70 }} />
-            <View style={{ position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(0,0,0,0.16)', left: -40, bottom: -70 }} />
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontFamily: F.med, letterSpacing: 1 }}>{project.status.toUpperCase()} · {project.genre.toUpperCase()}</Text>
-            <Text style={{ color: '#fff', fontSize: 22, fontFamily: F.serifMed, marginTop: 6 }}>{project.title}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontFamily: F.reg, marginTop: 4 }}>
-              {project.words.toLocaleString()} words · {project.chapters} chapter{project.chapters === 1 ? '' : 's'} · {ago(project.updatedAt)}
-            </Text>
-            <View style={{ height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 14 }}>
-              <View style={{ width: `${Math.min(100, (project.words / Math.max(1, project.goal)) * 100)}%`, height: 5, borderRadius: 3, backgroundColor: '#fff' }} />
+            style={{ marginHorizontal: 20, marginTop: 12, height: 200, borderRadius: 26, backgroundColor: project.color, overflow: 'hidden', justifyContent: 'flex-end' }}>
+            <FillImage source={project.cover ? { uri: project.cover } : DEFAULT_STORY_ART} />
+            <LinearGradient colors={['transparent', 'rgba(6,6,18,0.88)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 }} />
+            <View style={{ position: 'absolute', left: 14, top: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(8,10,24,0.55)' }}>
+              <Text style={{ color: '#fff', fontSize: 10, fontFamily: F.semi, letterSpacing: 1 }}>{project.status.toUpperCase()} · {project.genre.toUpperCase()}</Text>
+            </View>
+            <View style={{ padding: 18 }}>
+              <Text numberOfLines={2} style={{ color: '#fff', fontSize: 22, fontFamily: F.serifMed }}>{project.title}</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 12, fontFamily: F.reg, marginTop: 4 }}>
+                {project.words.toLocaleString()} words · {project.chapters} chapter{project.chapters === 1 ? '' : 's'} · {ago(project.updatedAt)}
+              </Text>
+              <View style={{ height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 12 }}>
+                <View style={{ width: `${Math.min(100, (project.words / Math.max(1, project.goal)) * 100)}%`, height: 5, borderRadius: 3, backgroundColor: '#fff' }} />
+              </View>
             </View>
           </Pressable>
         ) : (

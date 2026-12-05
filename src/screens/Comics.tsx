@@ -1,3 +1,4 @@
+import FillImage from '../components/FillImage';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, FlatList, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -41,7 +42,7 @@ export default function Comics() {
 
   const get = async (c: FreeComic) => {
     if (busy) return;
-    if (have[c.id]) { nav.navigate('Reader', { id: have[c.id] }); return; }
+    if (have[c.id]) { nav.navigate('BookInfo', { id: have[c.id] }); return; }
     setBusy(c.id); setPct(0);
     try {
       const b = await downloadComic(c, setPct);
@@ -133,7 +134,7 @@ export default function Comics() {
         <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
           {hero && (
             <Pressable onPress={() => setOpenC(hero)} style={{ marginHorizontal: 20, marginTop: 6, height: 330, borderRadius: 26, overflow: 'hidden', backgroundColor: t.card2, elevation: 5, shadowColor: '#10162F', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
-              <Image source={{ uri: hero.cover }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: undefined, height: undefined }} />
+              <FillImage source={{ uri: hero.cover }} />
               <LinearGradient colors={['transparent', 'rgba(8,10,24,0.92)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 190 }} />
               <View style={{ position: 'absolute', left: 18, right: 18, bottom: 18 }}>
                 <Text style={{ color: '#9FD0FF', fontSize: 11, letterSpacing: 1.2, fontFamily: F.semi }}>FEATURED</Text>

@@ -3,6 +3,7 @@ import { GBook } from './lib/gutenberg';
 export type RootParams = {
   Tabs: undefined;
   Reader: { id: string };
+  BookInfo: { id: string };
   Details: { book: GBook };
   Search: { topic?: string; title?: string; query?: string } | undefined;
   Project: { pid: string; analyze?: boolean };

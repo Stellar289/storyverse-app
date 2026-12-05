@@ -66,10 +66,8 @@ export default function TabBar({ state, navigation }: BottomTabBarProps) {
       <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
         <View
           style={{
-            height: H, borderRadius: H / 2, backgroundColor: dark ? '#15151C' : '#FFFFFF', borderWidth: 1, borderColor: dark ? '#2A2A3A' : '#E4ECF8',
+            height: H, borderRadius: H / 2, backgroundColor: t.style === 'glass' ? (dark ? 'rgba(30,28,52,0.92)' : 'rgba(255,255,255,0.92)') : dark ? '#15151C' : '#FFFFFF', borderWidth: 1, borderColor: t.style === 'mono' ? (dark ? '#3A3A3A' : '#CFCFCF') : dark ? 'rgba(255,255,255,0.12)' : 'rgba(20,30,70,0.10)',
             flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8,
-            // One soft, low-opacity lift. No extra background behind the pill.
-            elevation: dark ? 5 : 4, shadowColor: dark ? t.grad[0] : '#2B3A67', shadowOpacity: dark ? 0.28 : 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: dark ? 0 : 4 },
           }}
         >
           {w > 0 && state.routes.map((route, i) => {

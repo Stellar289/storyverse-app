@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { loadNotes, loadVocab } from '../lib/store';
 import { AccentKey, Appearance, accentKeys, accents } from '../theme';
+import FillImage from '../components/FillImage';
 import Avatar from '../components/Avatar';
 import { Grad } from '../components/Grad';
 import { pickPicture } from '../lib/media';
@@ -87,7 +88,7 @@ export default function Profile() {
           {app.cover ? (
             <Image source={{ uri: app.cover }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
           ) : ART['hero-profile'] ? (
-            <Image source={ART['hero-profile']} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+            <FillImage source={ART['hero-profile']} />
           ) : (
             <Grad style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
           )}

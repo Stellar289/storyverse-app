@@ -1,3 +1,5 @@
+import FillImage from '../components/FillImage';
+import { DEFAULT_STORY_URI } from '../lib/defaultArt';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -49,7 +51,7 @@ export default function Studio() {
 
   const items: CarouselItem[] = list.map((p) => ({
     id: p.id, title: p.title, tag: p.status, rating: `${p.words.toLocaleString()} words`,
-    meta: `${p.chapters} chapter${p.chapters === 1 ? '' : 's'} · ${ago(p.updatedAt)}`, color: p.color, image: p.cover,
+    meta: `${p.chapters} chapter${p.chapters === 1 ? '' : 's'} · ${ago(p.updatedAt)}`, color: p.color, image: p.cover || DEFAULT_STORY_URI,
     progress: Math.min(1, p.words / Math.max(1, p.goal)),
   }));
 
@@ -107,7 +109,7 @@ export default function Studio() {
           <FocusCarousel items={items} itemWidth={176} itemHeight={236} onPress={(i) => nav.navigate('Project', { pid: i.id })} />
         ) : (
           <Pressable onPress={() => setForm(true)} style={{ margin: 20, padding: 26, borderRadius: 24, backgroundColor: t.card2, alignItems: 'center', overflow: 'hidden' }}>
-            {ART['hero-studio'] ? <Image source={ART['hero-studio']} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: undefined, height: undefined, opacity: 0.45 }} /> : null}
+            {ART['hero-studio'] ? <FillImage source={ART['hero-studio']} opacity={0.45} /> : null}
             <View style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: t.accent, opacity: 0.12, right: -60, top: -90 }} />
             <NibIcon color={t.text} size={38} />
             <Text style={{ color: t.text, fontSize: 18, fontFamily: F.serifMed, marginTop: 8 }}>Your first story starts here</Text>
@@ -133,7 +135,7 @@ export default function Studio() {
           {tools.map(({ art, Icon, name, sub, color, go }) => (
             <Pressable key={name} onPress={go} style={{ width: '47.5%', borderRadius: 24, backgroundColor: t.card, overflow: 'hidden', elevation: 3, shadowColor: '#10162F', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
               <View style={{ aspectRatio: 1.55, backgroundColor: color }}>
-                {ART[art] ? <Image source={ART[art]} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: undefined, height: undefined }} /> : null}
+                {ART[art] ? <FillImage source={ART[art]} /> : null}
               </View>
               <View style={{ position: 'absolute', left: 12, top: 12, width: 38, height: 38, borderRadius: 13, backgroundColor: 'rgba(8,10,24,0.55)', alignItems: 'center', justifyContent: 'center' }}>
                 <Icon color="#fff" size={21} />

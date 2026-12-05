@@ -49,7 +49,7 @@ export default function Details({ route, navigation }: Props) {
   };
 
   const primary = async () => {
-    if (localId) navigation.navigate('Reader', { id: localId });
+    if (localId) navigation.navigate('BookInfo', { id: localId });
     else await get(true);
   };
 

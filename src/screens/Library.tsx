@@ -82,7 +82,7 @@ export default function Library() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: async () => { setMenu(null); await deleteBook(b.id); reload(); } },
     ]);
-  const open = (id: string) => nav.navigate('Reader', { id });
+  const open = (id: string) => nav.navigate('BookInfo', { id });
 
   const addCollection = async () => {
     const n = newColl.trim();

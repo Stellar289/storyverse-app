@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system';
-import { GBook, authorName, coverUrl, epubUrl, shortTitle, txtUrl } from './gutenberg';
+import { GBook, authorName, coverUrl, synopsis, epubUrl, shortTitle, txtUrl } from './gutenberg';
 import { makeBook, parseFile } from './importer';
 import { HEADERS } from './net';
 import { Book, addBook, loadBooks } from './store';
@@ -103,6 +103,7 @@ export async function downloadBook(g: GBook, onProgress?: (p: number) => void): 
       const book = makeBook(parsed);
       book.sourceId = `pg${g.id}`;
       book.coverUrl = coverUrl(g);
+      book.synopsis = synopsis(g);
       await addBook(book, parsed.chapters);
       return book;
     } catch (e: any) {
