@@ -16,7 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ART } from '../lib/art.generated';
 import { F, useTheme } from '../theme';
 
-export const GENRE_OPTIONS = ['Fantasy', 'Romance', 'Sci-Fi', 'Mystery', 'Adventure', 'Horror', 'Drama', 'Other'];
+export const GENRE_OPTIONS = ['Fantasy', 'Romance', 'Sci-Fi', 'Mystery', 'Adventure', 'Horror', 'Drama', 'Humor', 'Historical', 'Poetry', 'Other'];
 
 export default function Studio() {
   const t = useTheme();

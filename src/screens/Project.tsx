@@ -9,6 +9,8 @@ import { BackIcon, Glyph } from '../components/Icons';
 import CoverEditor from '../components/CoverEditor';
 import { DEFAULT_STORY_URI } from '../lib/defaultArt';
 import { Grad } from '../components/Grad';
+import FillImage from '../components/FillImage';
+import { LinearGradient } from 'expo-linear-gradient';
 import { pickRaw } from '../lib/media';
 import { ChapterStatus, Project, Status, deleteProject, loadProject, saveProject, totalWords, uid, wordCount } from '../lib/studio';
 import { RootParams } from '../navTypes';
@@ -67,83 +69,106 @@ export default function ProjectScreen({ route, navigation }: Props) {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 120 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12}><BackIcon color={t.text} /></Pressable>
-          <Pressable onPress={() => setSettings(true)}><Text style={{ color: t.link, fontSize: 13, fontFamily: F.reg }}>Project settings</Text></Pressable>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 20 }}>
-          <Pressable onPress={async () => { const u = await pickRaw(); if (u) setCoverSrc(u); }} accessibilityLabel="Change story cover">
-            <Cover title={p.title} color={p.color} url={p.cover || DEFAULT_STORY_URI} w={96} h={136} radius={14} font={14} />
-            <View style={{ position: 'absolute', right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(8,10,24,0.65)', alignItems: 'center', justifyContent: 'center' }}><Glyph name="image" color="#fff" size={15} /></View>
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <View style={{ alignSelf: 'flex-start', paddingVertical: 3, paddingHorizontal: 9, borderRadius: 10, backgroundColor: t.card2 }}>
-              <Text style={{ color: t.link, fontSize: 11, fontFamily: F.reg }}>{p.status}</Text>
+      <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
+        {/* hero: the cover, softly blurred behind the title */}
+        <View style={{ paddingTop: insets.top + 12, paddingBottom: 22, overflow: 'hidden' }}>
+          <FillImage source={{ uri: p.cover || DEFAULT_STORY_URI }} opacity={0.55} />
+          <LinearGradient colors={['rgba(0,0,0,0.3)', t.bg]} locations={[0, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 }}>
+            <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(8,10,24,0.45)', alignItems: 'center', justifyContent: 'center' }}><BackIcon color="#fff" size={20} /></Pressable>
+            <Pressable onPress={() => setSettings(true)} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(8,10,24,0.45)', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 13, fontFamily: F.med }}>Settings</Text></Pressable>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 18 }}>
+            <Pressable onPress={async () => { const u = await pickRaw(); if (u) setCoverSrc(u); }} accessibilityLabel="Change story cover" style={{ elevation: 8, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, borderRadius: 16 }}>
+              <Cover title={p.title} color={p.color} url={p.cover || DEFAULT_STORY_URI} w={104} h={148} radius={16} font={14} />
+              <View style={{ position: 'absolute', right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(8,10,24,0.65)', alignItems: 'center', justifyContent: 'center' }}><Glyph name="image" color="#fff" size={14} /></View>
+            </Pressable>
+            <View style={{ flex: 1, paddingBottom: 4 }}>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: t.accent }}><Text style={{ color: t.accentText, fontSize: 11, fontFamily: F.semi }}>{p.status}</Text></View>
+                <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: t.card2 }}><Text style={{ color: t.link, fontSize: 11, fontFamily: F.med }}>{p.genre}</Text></View>
+                {p.published ? <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: t.card2 }}><Text style={{ color: t.link, fontSize: 11, fontFamily: F.med }}>Published</Text></View> : null}
+              </View>
+              <Text numberOfLines={3} style={{ color: t.text, fontSize: 24, lineHeight: 29, fontFamily: F.semi, marginTop: 10 }}>{p.title}</Text>
+              <Text style={{ color: t.muted, fontSize: 12.5, fontFamily: F.reg, marginTop: 4 }}>{p.chapters.length} chapter{p.chapters.length === 1 ? '' : 's'} · started {new Date(p.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</Text>
             </View>
-            <Text style={{ color: t.text, fontSize: 24, fontFamily: F.semi, marginTop: 10 }}>{p.title}</Text>
-            <Text style={{ color: t.muted, fontSize: 13, fontFamily: F.reg, marginTop: 4 }}>{p.genre} · Started {new Date(p.createdAt).toLocaleDateString(undefined, { month: 'long' })}</Text>
           </View>
         </View>
 
-        <View style={{ margin: 20, marginBottom: 0, padding: 16, borderRadius: 18, backgroundColor: t.card }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: t.text, fontSize: 14, fontFamily: F.reg }}>{words.toLocaleString()} words</Text>
-            <Text style={{ color: t.muted, fontSize: 14, fontFamily: F.reg }}>Goal {p.goal.toLocaleString()}</Text>
+        {/* progress and the two big actions */}
+        <View style={{ marginHorizontal: 20, padding: 16, borderRadius: 26, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View style={{ width: 66, height: 66, borderRadius: 33, borderWidth: 6, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 36, borderWidth: 6, borderColor: 'transparent', borderTopColor: pct > 0.02 ? t.accent : 'transparent', borderRightColor: pct > 0.25 ? t.accent : 'transparent', borderBottomColor: pct > 0.5 ? t.accent : 'transparent', borderLeftColor: pct > 0.75 ? t.accent : 'transparent', transform: [{ rotate: '-45deg' }] }} />
+            <Text style={{ color: t.text, fontSize: 16, fontFamily: F.semi }}>{Math.round(pct * 100)}%</Text>
           </View>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: t.border, marginTop: 10 }}>
-            <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.accent }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>{words.toLocaleString()} words</Text>
+            <Text style={{ color: t.muted, fontSize: 12.5, fontFamily: F.reg }}>of your {p.goal.toLocaleString()} word goal</Text>
+            <View style={{ height: 5, borderRadius: 3, backgroundColor: t.border, marginTop: 9 }}><View style={{ width: `${pct * 100}%`, height: 5, borderRadius: 3, backgroundColor: t.accent }} /></View>
           </View>
         </View>
 
-        <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi, marginHorizontal: 20, marginTop: 20 }}>Story workspace</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20, marginTop: 10 }}>
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 12 }}>
+          <Pressable onPress={() => navigation.navigate('StoryDetails', { pid })} style={{ flex: 1, borderRadius: 24, padding: 16, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+            <Glyph name="notes" color={t.accent} size={24} />
+            <Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi, marginTop: 10 }}>Story details</Text>
+            <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>Blurb, tags, publish</Text>
+          </Pressable>
+          <Pressable onPress={() => runAnalysis(p)} disabled={!!scan} style={{ flex: 1, borderRadius: 24, overflow: 'hidden' }}>
+            <Grad diagonal style={{ flex: 1, padding: 16 }}>
+              <Glyph name="idea" color={t.accentText} size={24} />
+              <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi, marginTop: 10 }}>{scan ? 'Reading...' : 'Analyze story'}</Text>
+              <Text style={{ color: t.accentText, opacity: 0.85, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{scan ?? 'Fill the workspace'}</Text>
+            </Grad>
+          </Pressable>
+        </View>
+
+        <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi, marginHorizontal: 20, marginTop: 26 }}>Story workspace</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 }}>
           {([
-            ['overview', 'Overview', o.premise ? 'Set' : 'Add', () => navigation.navigate('Plan', { pid, kind: 'overview' })],
-            ['characters', 'Characters', String(p.characters.length), () => navigation.navigate('Characters', { pid })],
-            ['world', 'World', String(p.places.length), () => navigation.navigate('World', { pid })],
-            ['plot', 'Plot', String(p.plot.length), () => navigation.navigate('Plan', { pid, kind: 'plot' })],
-            ['timeline', 'Timeline', String(p.timeline.length), () => navigation.navigate('Plan', { pid, kind: 'timeline' })],
-            ['research', 'Research', String(p.research.length), () => navigation.navigate('Plan', { pid, kind: 'research' })],
-            ['notes', 'Notes', String(p.notes.length), () => navigation.navigate('ProjNotes', { pid })],
-            ['saved', 'Saved', String(p.saved.length), () => navigation.navigate('Plan', { pid, kind: 'saved' })],
-          ] as [string, string, string, () => void][]).map(([icon, label, n, go]) => (
-            <Pressable key={label} onPress={go} style={{ width: '23%', flexGrow: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 18, backgroundColor: t.card }}>
-              <Glyph name={icon} color={t.accent} size={24} />
-              <Text style={{ color: t.text, fontSize: 12, fontFamily: F.med, marginTop: 6 }}>{label}</Text>
-              <Text style={{ color: t.muted, fontSize: 11, fontFamily: F.reg }}>{n}</Text>
+            ['overview', 'Overview', o.premise ? 'Premise set' : 'Add premise', '#6C5CE7', () => navigation.navigate('Plan', { pid, kind: 'overview' })],
+            ['characters', 'Characters', `${p.characters.length} people`, '#E17055', () => navigation.navigate('Characters', { pid })],
+            ['world', 'World', `${p.places.length} places`, '#00A8A8', () => navigation.navigate('World', { pid })],
+            ['plot', 'Plot', `${p.plot.length} beats`, '#0984E3', () => navigation.navigate('Plan', { pid, kind: 'plot' })],
+            ['timeline', 'Timeline', `${p.timeline.length} events`, '#D6A21E', () => navigation.navigate('Plan', { pid, kind: 'timeline' })],
+            ['research', 'Research', `${p.research.length} links`, '#6AB04C', () => navigation.navigate('Plan', { pid, kind: 'research' })],
+            ['notes', 'Notes', `${p.notes.length} notes`, '#E84393', () => navigation.navigate('ProjNotes', { pid })],
+            ['saved', 'Saved', `${p.saved.length} kept`, '#636E72', () => navigation.navigate('Plan', { pid, kind: 'saved' })],
+          ] as [string, string, string, string, () => void][]).map(([icon, label, n, col, go]) => (
+            <Pressable key={label} onPress={go} style={{ width: 128, height: 128, borderRadius: 28, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, padding: 14, justifyContent: 'space-between', overflow: 'hidden' }}>
+              <View style={{ position: 'absolute', right: -24, top: -24, width: 90, height: 90, borderRadius: 45, backgroundColor: col, opacity: 0.18 }} />
+              <View style={{ width: 42, height: 42, borderRadius: 15, backgroundColor: col, alignItems: 'center', justifyContent: 'center' }}><Glyph name={icon} color="#fff" size={22} /></View>
+              <View><Text style={{ color: t.text, fontSize: 15, fontFamily: F.semi }}>{label}</Text><Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg }}>{n}</Text></View>
             </Pressable>
           ))}
-        </View>
-        <Pressable onPress={() => runAnalysis(p)} disabled={!!scan} style={{ marginHorizontal: 20, marginTop: 10, height: 52, borderRadius: 18, overflow: 'hidden' }}>
-          <Grad diagonal={false} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Glyph name="idea" color={t.accentText} size={20} />
-            <Text style={{ color: t.accentText, fontFamily: F.semi, fontSize: 14 }}>{scan ?? 'Analyze story: fill Characters, World and Plot'}</Text>
-          </Grad>
-        </Pressable>
-        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 10 }}>
-          <Pressable onPress={() => navigation.navigate('Assistant', { pid })} style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: t.card2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <Glyph name="assistant" color={t.accent} size={20} /><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Story Assistant</Text>
+        </ScrollView>
+
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20, marginTop: 14 }}>
+          <Pressable onPress={() => navigation.navigate('Assistant', { pid })} style={{ flex: 1, height: 54, borderRadius: 27, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Glyph name="assistant" color={t.accent} size={20} /><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Brainstorm with AI</Text>
           </Pressable>
-          <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: t.card2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Pressable onPress={() => navigation.navigate('ProjSearch', { pid })} style={{ flex: 1, height: 54, borderRadius: 27, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Glyph name="search" color={t.accent} size={20} /><Text style={{ color: t.text, fontFamily: F.med, fontSize: 14 }}>Search story</Text>
           </Pressable>
         </View>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginHorizontal: 20, marginTop: 20, marginBottom: 4 }}>
-          <Text style={{ color: t.text, fontSize: 17, fontFamily: F.semi }}>Chapters</Text>
+          <Text style={{ color: t.text, fontSize: 19, fontFamily: F.semi }}>Chapters</Text>
           <Pressable onPress={() => setNewCh(true)}><Text style={{ color: t.link, fontSize: 13, fontFamily: F.med }}>+ New chapter</Text></Pressable>
         </View>
         {p.chapters.map((c, i) => {
           const w = wordCount(c.text);
           return (
             <Pressable key={c.id} onPress={() => navigation.navigate('Editor', { pid, cid: c.id })} onLongPress={() => setEditCh(c.id)}
-              style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 20, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.border, backgroundColor: c.status === 'Writing' ? t.card : 'transparent' }}>
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: c.status === 'Writing' ? F.semi : F.reg }}>{i + 1}. {c.title}</Text>
-                <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{w ? `${w.toLocaleString()} words` : 'Not started'}</Text>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginTop: 10, padding: 14, borderRadius: 24, backgroundColor: t.card, borderWidth: 1.5, borderColor: c.status === 'Writing' ? t.accent : t.border }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.status === 'Done' ? t.accent : t.card2, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: c.status === 'Done' ? t.accentText : t.text, fontSize: 15, fontFamily: F.semi }}>{c.status === 'Done' ? '✓' : i + 1}</Text>
               </View>
-              <Text style={{ color: statusColor(c.status), fontSize: 12, fontFamily: F.reg }}>{c.status}</Text>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ color: t.text, fontSize: 15, fontFamily: F.semi }}>{c.title}</Text>
+                <Text style={{ color: t.muted, fontSize: 12, fontFamily: F.reg, marginTop: 2 }}>{w ? `${w.toLocaleString()} words` : 'Not started'}{c.publishAt && c.publishAt > Date.now() ? '  ·  scheduled' : ''}</Text>
+              </View>
+              <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: t.card2 }}><Text style={{ color: statusColor(c.status), fontSize: 11.5, fontFamily: F.med }}>{c.status}</Text></View>
             </Pressable>
           );
         })}
@@ -151,7 +176,7 @@ export default function ProjectScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 20 }}>
-        <Pressable onPress={continueWriting} style={{ height: 54, borderRadius: 16, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={continueWriting} style={{ height: 58, borderRadius: 29, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', elevation: 6 }}>
           <Text style={{ color: t.accentText, fontSize: 16, fontFamily: F.semi }}>Continue writing</Text>
         </Pressable>
       </View>

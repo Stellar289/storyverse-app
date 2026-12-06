@@ -6,7 +6,11 @@ import { parseFile } from './importer';
 export type Status = 'Idea' | 'Outline' | 'Draft';
 export type ChapterStatus = 'Planned' | 'Writing' | 'Done';
 
-export type SChapter = { id: string; title: string; text: string; status: ChapterStatus };
+export type SChapter = { id: string; title: string; text: string; status: ChapterStatus; publishAt?: number };
+export type StoryDetails = {
+  blurb: string; tags: string[]; language: string; rating: 'Everyone' | 'Teen' | 'Mature'; copyright: string; storyStatus: 'Ongoing' | 'Completed';
+};
+export const emptyDetails: StoryDetails = { blurb: '', tags: [], language: 'English', rating: 'Everyone', copyright: 'All rights reserved', storyStatus: 'Ongoing' };
 export type Character = {
   id: string; name: string; role: string; kind: 'Main' | 'Supporting'; trait: string; notes: string;
   age?: string; appearance?: string; strengths?: string; weaknesses?: string; fears?: string; motivations?: string;
@@ -42,6 +46,8 @@ export type Project = {
   timeline: TEvent[];
   research: RefItem[];
   saved: Saved[]; // suggestions the writer chose to keep
+  details?: StoryDetails;
+  published?: { visibility: 'public' | 'private'; at: number }; // set once the story has been sent to the community
 };
 
 export type Summary = {
@@ -93,6 +99,7 @@ export async function loadProject(id: string): Promise<Project | null> {
     p.timeline = p.timeline ?? [];
     p.research = p.research ?? [];
     p.saved = p.saved ?? [];
+    p.details = { ...emptyDetails, ...(p.details ?? {}) };
     return p;
   } catch {
     return null;

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import { AccentKey, Appearance, StyleKey, setAccent, setAppearance, setStyle } from '../theme';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 export type AppSettings = {
   appearance: Appearance;
@@ -18,10 +18,11 @@ export type AppSettings = {
   cover?: string; // profile cover picture (local file)
   bio: string;
   handle: string;
+  lock: boolean; // ask for fingerprint, face or phone passcode when opening the app
 };
 
 export const defaultApp: AppSettings = {
-  appearance: 'System', name: 'Reader', dailyMinutes: 30, dailyWords: 500, genres: [], onboarded: false, since: 0, accent: 'blue', style: 'regular', bio: '', handle: '',
+  appearance: 'System', name: 'Reader', dailyMinutes: 30, dailyWords: 500, genres: [], onboarded: false, since: 0, accent: 'blue', style: 'regular', bio: '', handle: '', lock: false,
 };
 
 const KEY = 'sv.app';

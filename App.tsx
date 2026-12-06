@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
+import Logo from './src/components/Logo';
 import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -25,6 +27,12 @@ import Reminders from './src/screens/Reminders';
 import News from './src/screens/News';
 import BookInfo from './src/screens/BookInfo';
 import QuickBubble from './src/components/QuickBubble';
+import Account from './src/screens/Account';
+import StoryDetails from './src/screens/StoryDetails';
+import Stories from './src/screens/Stories';
+import PublishedStory from './src/screens/PublishedStory';
+import Communities from './src/screens/Communities';
+import CommunityScreen from './src/screens/Community';
 import Plan from './src/screens/Plan';
 import IdeaToStory from './src/screens/IdeaToStory';
 import Assistant from './src/screens/Assistant';
@@ -41,7 +49,7 @@ import World from './src/screens/World';
 import ProjNotes from './src/screens/ProjNotes';
 import { RootParams } from './src/navTypes';
 import TabBar from './src/components/TabBar';
-import { useTheme } from './src/theme';
+import { F, useTheme } from './src/theme';
 
 const navRef = createNavigationContainerRef<any>();
 // Screens with a picture that runs under the status bar. Everywhere else gets a solid strip so text never collides with the clock and icons.
@@ -60,6 +68,46 @@ function StatusScrim({ route }: { route: string }) {
 }
 
 // Glass style: soft colored light drifting behind the frosted cards.
+function AppLock() {
+  const t = useTheme();
+  const [locked, setLocked] = useState(false);
+  const [on, setOn] = useState(false);
+  const away = useRef(0);
+  const trying = useRef(false);
+
+  const unlock = useCallback(async () => {
+    if (trying.current) return;
+    trying.current = true;
+    try {
+      const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Sxiri', fallbackLabel: 'Use passcode' });
+      if (r.success) setLocked(false);
+    } catch { /* stay locked */ }
+    trying.current = false;
+  }, []);
+
+  useEffect(() => {
+    loadApp().then((a) => { setOn(a.lock); if (a.lock) { setLocked(true); unlock(); } });
+    const sub = AppState.addEventListener('change', async (st) => {
+      if (st === 'background' || st === 'inactive') { if (!away.current) away.current = Date.now(); return; }
+      const a = await loadApp(); setOn(a.lock);
+      if (a.lock && away.current && Date.now() - away.current > 15000) { setLocked(true); unlock(); }
+      away.current = 0;
+    });
+    return () => sub.remove();
+  }, [unlock]);
+
+  if (!on || !locked) return null;
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 200, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+      <Logo size={96} />
+      <Text style={{ color: t.text, fontSize: 18, fontFamily: F.semi }}>Sxiri is locked</Text>
+      <Pressable onPress={unlock} style={{ height: 52, paddingHorizontal: 34, borderRadius: 26, backgroundColor: t.accent, justifyContent: 'center' }}>
+        <Text style={{ color: t.accentText, fontSize: 15, fontFamily: F.semi }}>Unlock</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Aurora({ route }: { route: string }) {
   const t = useTheme();
   if (t.style !== 'glass' || FULL_BLEED.has(route)) return null;
@@ -139,6 +187,12 @@ export default function App() {
         <Stack.Screen name="Reminders" component={Reminders} />
         <Stack.Screen name="News" component={News} />
         <Stack.Screen name="BookInfo" component={BookInfo} />
+        <Stack.Screen name="Account" component={Account} />
+        <Stack.Screen name="StoryDetails" component={StoryDetails} />
+        <Stack.Screen name="Stories" component={Stories} />
+        <Stack.Screen name="PublishedStory" component={PublishedStory} />
+        <Stack.Screen name="Communities" component={Communities} />
+        <Stack.Screen name="Community" component={CommunityScreen} />
         <Stack.Screen name="Comic" component={Comic} />
         <Stack.Screen name="Comics" component={Comics} />
         <Stack.Screen name="Plan" component={Plan} />
@@ -147,6 +201,7 @@ export default function App() {
         <Stack.Screen name="ProjSearch" component={ProjSearch} />
       </Stack.Navigator>
       <Aurora route={route} />
+      <AppLock />
       {['Home', 'Explore', 'Library', 'Create', 'Profile'].includes(route) ? <QuickBubble /> : null}
       <StatusScrim route={route} />
     </NavigationContainer>

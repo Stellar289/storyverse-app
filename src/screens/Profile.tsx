@@ -61,7 +61,9 @@ export default function Profile() {
       ['AI helper', 'Optional explanations and story help', () => nav.navigate('AiSetup')],
     ]],
     ['Account and data', [
-      ['Sign in and sync', 'Keep your library on every device', () => nav.navigate('Settings'), 'Soon'],
+      ['Account, sync and security', 'Sign in, back up your stories, app lock', () => nav.navigate('Account')],
+      ['Communities', 'Join writers and readers', () => nav.navigate('Communities')],
+      ['Community stories', 'Read stories published in Sxiri', () => nav.navigate('Stories')],
       ['Reminders and backup', 'Daily nudge, back up and restore', () => nav.navigate('Settings')],
       ['Storage and privacy', 'Everything stays on this phone', () => nav.navigate('Settings')],
     ]],

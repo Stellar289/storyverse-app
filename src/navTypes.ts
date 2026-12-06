@@ -24,4 +24,10 @@ export type RootParams = {
   About: undefined;
   Reminders: undefined;
   News: undefined;
+  Account: undefined;
+  StoryDetails: { pid: string };
+  Stories: undefined;
+  PublishedStory: { id: string };
+  Communities: undefined;
+  Community: { id: string; name: string };
 };
